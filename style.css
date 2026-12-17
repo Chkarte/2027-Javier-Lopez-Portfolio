@@ -1535,66 +1535,97 @@ main {
 /* footer */
 
 .footer {
-	margin-top: 100px;
+	margin-top: 0;
 	background: rgba(0, 128, 128, 1);
 	position: fixed;
 	z-index: 10;
 	left: 0;
+	bottom: 0;
 	width: 100%;
+	display: flex;
+	align-items: center;
+	overflow: hidden;
 }
 
 
 .foot {
-	margin: auto;
+	width: 100%;
+	height: 100%;
+	margin: 0;
 	display: flex;
-	flex-flow: wrap;
-	justify-content: flex-start;
+	flex-wrap: nowrap;
+	justify-content: space-between;
 	align-items: center;
-	margin-top: 0;
-	}
-
-.itembot {
-		width: 50%;
-		display: block;
-		cursor: pointer;
-		padding: 0.5rem 1rem;
-		color: white;
+	gap: 10px;
 }
 
-
+.itembot {
+	width: auto;
+	display: block;
+	cursor: pointer;
+	padding: 0;
+	color: white;
+}
 
 .footer h1 {
 	display: block;
+	flex: 1 1 auto;
+	width: auto !important;
+	margin: 0;
+	padding: 0 0.75rem;
 	font-family: Arial, Helvetica, sans-serif;
 	color: #ffffff;
-	letter-spacing: 3px;
+	letter-spacing: 2px;
 	text-align: left;
 	font-weight: lighter;
-	padding-top: 1em;
-	padding-bottom: 1em;
-
+	line-height: 1.25;
 }
 
+.foot p {
+	margin: 0;
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+}
+
+.foot p a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
 
 .foot:last-child {
 	text-decoration: none;
-	
 }
 
 #linkedin {
-		background-image: url("linkedin.png");
-		background-repeat: no-repeat;
-		background-size: contain;
+	width: 38px;
+	height: 38px;
+	background-image: url("linkedin.png");
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
 }
 
 #behance {
-		background-image: url(be.png);
-		background-repeat: no-repeat;
-		background-size: contain;
+	width: 38px;
+	height: 38px;
+	background-image: url("be.png");
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+}
+
+@media screen and (orientation: landscape) and (max-height: 540px) {
+	#linkedin,
+	#behance {
+		width: 30px;
+		height: 30px;
+	}
 }
 
 .footer h1 strong {
-	color:#ffc20e;
+	color: #ffc20e;
 }
 
 @media (prefers-reduced-motion: reduce) {
