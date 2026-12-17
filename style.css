@@ -1556,7 +1556,7 @@ main {
 	flex-wrap: nowrap;
 	justify-content: space-between;
 	align-items: center;
-	gap: 10px;
+	gap: 14px;
 }
 
 .itembot {
@@ -1604,7 +1604,7 @@ main {
 	background-image: url("linkedin.png");
 	background-repeat: no-repeat;
 	background-position: center;
-	background-size: contain;
+	background-size: auto 100%;
 }
 
 #behance {
@@ -1613,14 +1613,18 @@ main {
 	background-image: url("be.png");
 	background-repeat: no-repeat;
 	background-position: center;
-	background-size: contain;
+	background-size: auto 100%;
 }
 
 @media screen and (orientation: landscape) and (max-height: 540px) {
+	.foot {
+		gap: 12px;
+	}
+
 	#linkedin,
 	#behance {
-		width: 30px;
-		height: 30px;
+		width: 28px;
+		height: 28px;
 	}
 }
 

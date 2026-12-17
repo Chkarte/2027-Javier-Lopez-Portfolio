@@ -114,7 +114,21 @@ function handleFirestoreError(error, operationType, path) {
 }
 
 function getFriendlyErrorMessage(error) {
-  const raw = error instanceof Error ? error.message : String(error);
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  const raw = `${code} ${error instanceof Error ? error.message : String(error)}`;
+  if (raw.includes('unauthorized-domain')) {
+    const host = window.location.hostname || 'este dominio';
+    return `El dominio "${host}" aún no está autorizado en Firebase. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (raw.includes('popup-blocked')) {
+    return 'El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes para este sitio e intenta nuevamente.';
+  }
+  if (raw.includes('cancelled-popup-request')) {
+    return 'Ya hay una ventana de inicio de sesión abierta. Complétala o intenta nuevamente.';
+  }
+  if (raw.includes('network-request-failed')) {
+    return 'Error de conexión con Firebase. Verifica tu conexión a internet e intenta nuevamente.';
+  }
   if (raw.includes('Quota exceeded') || raw.includes('RESOURCE_EXHAUSTED')) {
     return 'Se alcanzó la cuota diaria gratuita de Firestore. Intenta nuevamente mañana o revisa tu plan en Firebase Console.';
   }

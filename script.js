@@ -21,16 +21,50 @@ function adjustWhatsAppButton() {
   const footerHeight = footer ? footer.getBoundingClientRect().height : 64;
   const gap = 16;
 
+  const linkedin = document.getElementById('linkedin');
+  const behance = document.getElementById('behance');
+  const liRect = linkedin ? linkedin.getBoundingClientRect() : null;
+  const beRect = behance ? behance.getBoundingClientRect() : null;
+  const hasLi = Boolean(liRect && liRect.width > 0 && liRect.height > 0);
+  const hasBe = Boolean(beRect && beRect.width > 0 && beRect.height > 0);
+
+  let centerX = null;
+  if (hasLi && hasBe) {
+    const liCenter = liRect.left + liRect.width / 2;
+    const beCenter = beRect.left + beRect.width / 2;
+    centerX = (liCenter + beCenter) / 2;
+  } else if (hasLi) {
+    centerX = liRect.left + liRect.width / 2;
+  } else if (hasBe) {
+    centerX = beRect.left + beRect.width / 2;
+  }
+
   if (floatButton) {
     floatButton.style.bottom = `${Math.round(footerHeight + gap)}px`;
-    floatButton.style.right = '16px';
+    if (centerX !== null) {
+      const floatWidth = floatButton.getBoundingClientRect().width || 60;
+      const targetLeft = Math.max(8, Math.min(window.innerWidth - floatWidth - 8, centerX - floatWidth / 2));
+      floatButton.style.left = `${Math.round(targetLeft)}px`;
+      floatButton.style.right = 'auto';
+    } else {
+      floatButton.style.left = 'auto';
+      floatButton.style.right = '16px';
+    }
   }
 
   const adminFab = document.getElementById('adminFab');
   if (adminFab) {
     const floatHeight = floatButton ? floatButton.getBoundingClientRect().height : 60;
     adminFab.style.bottom = `${Math.round(footerHeight + gap + floatHeight + 10)}px`;
-    adminFab.style.right = '16px';
+    if (centerX !== null) {
+      const fabWidth = adminFab.getBoundingClientRect().width || 88;
+      const fabLeft = Math.max(8, Math.min(window.innerWidth - fabWidth - 8, centerX - fabWidth / 2));
+      adminFab.style.left = `${Math.round(fabLeft)}px`;
+      adminFab.style.right = 'auto';
+    } else {
+      adminFab.style.left = 'auto';
+      adminFab.style.right = '16px';
+    }
   }
 }
 
@@ -55,8 +89,13 @@ window.closeNav = closeNav;
 window.adjustWhatsAppButton = adjustWhatsAppButton;
 window.closeActiveModal = closeActiveModal;
 
-document.addEventListener('DOMContentLoaded', () => {
+function scheduleAdjustWhatsApp() {
   adjustWhatsAppButton();
+  requestAnimationFrame(adjustWhatsAppButton);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  scheduleAdjustWhatsApp();
 
   // Event delegation for dynamically rendered project modals
   document.addEventListener('click', (event) => {
@@ -91,9 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-window.addEventListener('load', adjustWhatsAppButton);
-window.addEventListener('resize', adjustWhatsAppButton);
+window.addEventListener('load', scheduleAdjustWhatsApp);
+window.addEventListener('resize', scheduleAdjustWhatsApp);
 window.addEventListener('orientationchange', () => {
-  adjustWhatsAppButton();
-  setTimeout(adjustWhatsAppButton, 150);
+  scheduleAdjustWhatsApp();
+  setTimeout(scheduleAdjustWhatsApp, 150);
 });
