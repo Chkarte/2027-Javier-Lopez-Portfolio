@@ -17,16 +17,21 @@ function closeNav() {
 
 function adjustWhatsAppButton() {
   const floatButton = document.querySelector('.float');
-  if (!floatButton) {
-    return;
-  }
-
   const footer = document.querySelector('.footer');
   const footerHeight = footer ? footer.getBoundingClientRect().height : 64;
   const gap = 16;
 
-  floatButton.style.bottom = `${Math.round(footerHeight + gap)}px`;
-  floatButton.style.right = '16px';
+  if (floatButton) {
+    floatButton.style.bottom = `${Math.round(footerHeight + gap)}px`;
+    floatButton.style.right = '16px';
+  }
+
+  const adminFab = document.getElementById('adminFab');
+  if (adminFab) {
+    const floatHeight = floatButton ? floatButton.getBoundingClientRect().height : 60;
+    adminFab.style.bottom = `${Math.round(footerHeight + gap + floatHeight + 10)}px`;
+    adminFab.style.right = '16px';
+  }
 }
 
 function closeActiveModal(event) {
@@ -36,9 +41,7 @@ function closeActiveModal(event) {
   const scrollY = window.scrollY;
   if (window.location.hash) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
-    // Clear CSS :target state without jumping scroll to top
     window.dispatchEvent(new HashChangeEvent('hashchange'));
-    // Force browser to clear :target by briefly shifting hash if still matched
     if (document.querySelector('.modal:target')) {
       window.location.hash = 'close';
       history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -47,26 +50,34 @@ function closeActiveModal(event) {
   }
 }
 
+window.openNav = openNav;
+window.closeNav = closeNav;
+window.adjustWhatsAppButton = adjustWhatsAppButton;
+window.closeActiveModal = closeActiveModal;
+
 document.addEventListener('DOMContentLoaded', () => {
   adjustWhatsAppButton();
 
-  // Preserve scroll position when closing project modals
-  document.querySelectorAll('.modal-contenido > .swiffy-slider > a[href="#"]').forEach((closeLink) => {
-    closeLink.addEventListener('click', closeActiveModal);
-  });
+  // Event delegation for dynamically rendered project modals
+  document.addEventListener('click', (event) => {
+    const closeLink = event.target.closest('.modal-contenido > .swiffy-slider > a[href="#"]');
+    if (closeLink) {
+      closeActiveModal(event);
+      return;
+    }
 
-  // Allow closing a modal by clicking outside its white content box
-  document.querySelectorAll('.modal').forEach((modal) => {
-    modal.addEventListener('click', (event) => {
-      if (event.target === modal) {
-        closeActiveModal(event);
-      }
-    });
+    if (event.target.classList && event.target.classList.contains('modal')) {
+      closeActiveModal(event);
+    }
   });
 
   // Allow closing overlay or active modal with Escape key
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') {
+      return;
+    }
+    const adminBackdrop = document.getElementById('adminBackdrop');
+    if (adminBackdrop && !adminBackdrop.hidden) {
       return;
     }
     const nav = document.getElementById('myNav');

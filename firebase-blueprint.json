@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global editable portfolio header, about overlay, social links, WhatsApp contact, and footer copyright.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Primary brand name shown in the header."
+        },
+        "brandHighlight": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Bold brand highlight word shown in the header."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Yellow subtitle displayed under the header brand."
+        },
+        "aboutHeading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Heading inside the About dropdown overlay."
+        },
+        "aboutParagraphs": {
+          "type": "array",
+          "description": "Bounded list (1-10) of bio paragraphs shown inside the About overlay."
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Public business email displayed inside the About overlay."
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30,
+          "pattern": "^[0-9+\\-\\s]+$",
+          "description": "Public WhatsApp phone number for the floating contact button."
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional default message prefilled in WhatsApp link."
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 300,
+          "pattern": "^https://.*$",
+          "description": "Public LinkedIn profile URL."
+        },
+        "behanceUrl": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 300,
+          "pattern": "^https://.*$",
+          "description": "Public Behance portfolio URL."
+        },
+        "copyrightText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Footer copyright prefix text."
+        },
+        "copyrightHighlight": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Footer highlighted year and brand mark."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the authenticated admin who saved the configuration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when site config was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest site config update."
+        }
+      },
+      "required": [
+        "brandName",
+        "brandHighlight",
+        "subtitle",
+        "aboutHeading",
+        "aboutParagraphs",
+        "contactEmail",
+        "whatsappPhone",
+        "whatsappMessage",
+        "linkedinUrl",
+        "behanceUrl",
+        "copyrightText",
+        "copyrightHighlight",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "A single portfolio project card and its full-screen modal gallery.",
+      "type": "object",
+      "properties": {
+        "cardTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Uppercase title displayed over the square grid card (newlines create line breaks)."
+        },
+        "modalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Heading displayed inside the project detail modal."
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Disciplines strip shown directly below the square card."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500,
+          "description": "Project description body shown in the modal."
+        },
+        "locationYear": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Client, location, and year shown in bold under the description."
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Cover image filename, HTTPS URL, or media:<id> reference."
+        },
+        "images": {
+          "type": "array",
+          "description": "Bounded ordered list (1-24) of gallery image references."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Ascending display order (0 to 10000)."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Controls public visibility of the project."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Immutable UID of the admin who created the project."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of project creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "cardTitle",
+        "modalTitle",
+        "caption",
+        "description",
+        "locationYear",
+        "coverImage",
+        "images",
+        "order",
+        "visible",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Immutable compressed image asset uploaded through the admin editor.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 400000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$",
+          "description": "Client-compressed data URL for a portfolio image."
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "description": "Allowed image MIME type."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Original sanitized file name."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the admin who uploaded the asset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of asset upload."
+        }
+      },
+      "required": [
+        "dataUrl",
+        "mimeType",
+        "fileName",
+        "ownerId",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin allowlist entry managed solely by the bootstrapped owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Verified admin email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed RBAC role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": [
+        "email",
+        "role",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/site/{siteId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Singleton public portfolio settings document at /site/main; admin-only writes."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Portfolio project cards and modal galleries; public reads only when visible == true, admin-only writes."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Immutable uploaded image assets referenced by projects; single-doc public get, admin-only list/create/delete."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Private admin RBAC registry readable only by admins and writable only by the bootstrapped owner."
+    }
+  }
+}

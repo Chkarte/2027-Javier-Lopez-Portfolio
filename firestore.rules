@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'chk.003@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chk.003@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageRef(ref) {
+      return ref is string
+        && ref.size() >= 1
+        && ref.size() <= 500
+        && (
+          ref.matches('^https://[^\\s]+$')
+          || ref.matches('^media:[a-zA-Z0-9_\\-]{1,128}$')
+          || ref.matches('^[a-zA-Z0-9_\\-\\.]+\\.(jpg|jpeg|png|webp|svg|gif|JPG|JPEG|PNG|WEBP)$')
+        );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.role is string
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'brandName', 'brandHighlight', 'subtitle', 'aboutHeading',
+          'aboutParagraphs', 'contactEmail', 'whatsappPhone', 'whatsappMessage',
+          'linkedinUrl', 'behanceUrl', 'copyrightText', 'copyrightHighlight',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'brandHighlight', 'subtitle', 'aboutHeading',
+          'aboutParagraphs', 'contactEmail', 'whatsappPhone', 'whatsappMessage',
+          'linkedinUrl', 'behanceUrl', 'copyrightText', 'copyrightHighlight',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.brandHighlight is string && data.brandHighlight.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 120
+        && data.aboutHeading is string && data.aboutHeading.size() >= 1 && data.aboutHeading.size() <= 80
+        && data.aboutParagraphs is list
+        && data.aboutParagraphs.size() >= 1
+        && data.aboutParagraphs.size() <= 10
+        && data.aboutParagraphs[0] is string
+        && data.aboutParagraphs[0].size() <= 1500
+        && data.contactEmail is string
+        && data.contactEmail.size() >= 3
+        && data.contactEmail.size() <= 120
+        && data.contactEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.whatsappPhone is string
+        && data.whatsappPhone.size() >= 6
+        && data.whatsappPhone.size() <= 30
+        && data.whatsappPhone.matches('^[0-9+\\-\\s]+$')
+        && data.whatsappMessage is string && data.whatsappMessage.size() <= 200
+        && data.linkedinUrl is string && data.linkedinUrl.size() <= 300
+        && (data.linkedinUrl.size() == 0 || data.linkedinUrl.matches('^https://.*$'))
+        && data.behanceUrl is string && data.behanceUrl.size() <= 300
+        && (data.behanceUrl.size() == 0 || data.behanceUrl.matches('^https://.*$'))
+        && data.copyrightText is string && data.copyrightText.size() >= 1 && data.copyrightText.size() <= 150
+        && data.copyrightHighlight is string && data.copyrightHighlight.size() <= 60
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'cardTitle', 'modalTitle', 'caption', 'description', 'locationYear',
+          'coverImage', 'images', 'order', 'visible', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'cardTitle', 'modalTitle', 'caption', 'description', 'locationYear',
+          'coverImage', 'images', 'order', 'visible', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.cardTitle is string && data.cardTitle.size() >= 1 && data.cardTitle.size() <= 120
+        && data.modalTitle is string && data.modalTitle.size() >= 1 && data.modalTitle.size() <= 160
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2500
+        && data.locationYear is string && data.locationYear.size() <= 140
+        && isValidImageRef(data.coverImage)
+        && data.images is list
+        && data.images.size() >= 1
+        && data.images.size() <= 24
+        && isValidImageRef(data.images[0])
+        && data.order is int && data.order >= 0 && data.order <= 10000
+        && data.visible is bool
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['dataUrl', 'mimeType', 'fileName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['dataUrl', 'mimeType', 'fileName', 'ownerId', 'createdAt'])
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 30
+        && data.dataUrl.size() <= 400000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.mimeType is string
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid)
+        && isVerifiedUser()
+        && isValidAdmin(incoming())
+        && incoming().createdAt == request.time
+        && isBootstrappedAdmin();
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // --- Collection: /site/{siteId} ---
+    match /site/{siteId} {
+      allow get: if isValidId(siteId) && siteId == 'main';
+      allow list: if false;
+      allow create: if isValidId(siteId)
+        && siteId == 'main'
+        && isVerifiedUser()
+        && isValidSiteConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(siteId)
+        && siteId == 'main'
+        && isVerifiedUser()
+        && isValidSiteConfig(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'brandHighlight', 'subtitle', 'aboutHeading',
+          'aboutParagraphs', 'contactEmail', 'whatsappPhone', 'whatsappMessage',
+          'linkedinUrl', 'behanceUrl', 'copyrightText', 'copyrightHighlight',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: /projects/{projectId} ---
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().visible == true || isAdmin());
+      allow list: if existing().visible == true || isAdmin();
+      allow create: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'cardTitle', 'modalTitle', 'caption', 'description', 'locationYear',
+            'coverImage', 'images', 'order', 'visible', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['visible', 'updatedAt'])
+        );
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // --- Collection: /media/{mediaId} ---
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin();
+      allow create: if isValidId(mediaId)
+        && isVerifiedUser()
+        && isValidMedia(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+  }
+}

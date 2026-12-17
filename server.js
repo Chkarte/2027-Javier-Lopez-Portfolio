@@ -13,6 +13,12 @@ const BLOCKED_FILES = new Set([
   '/package.json',
   '/package-lock.json',
   '/metadata.json',
+  '/firestore.rules',
+  '/draft_firestore.rules',
+  '/firebase-blueprint.json',
+  '/security_spec.md',
+  '/firestore.rules.test.ts',
+  '/eslint.config.js',
   '/.env',
   '/.env.example',
   '/.gitignore',
@@ -31,7 +37,7 @@ app.use(
     index: 'index.html',
     dotfiles: 'ignore',
     setHeaders(res, filePath) {
-      if (/\.(html|css|js)$/i.test(filePath)) {
+      if (/\.(html|css|js|json)$/i.test(filePath)) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
