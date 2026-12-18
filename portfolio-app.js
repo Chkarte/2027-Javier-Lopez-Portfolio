@@ -393,7 +393,7 @@ function updatePortfolioStructuredData(visibleProjects) {
   const scriptEl = document.getElementById('portfolioJsonLd');
   if (!scriptEl) return;
 
-  const baseUrl = 'https://chkarte.github.io/2027-Javier-Lopez-Portfolio/';
+  const baseUrl = 'https://chkarte.github.io/';
   const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
   const sameAs = [cfg.linkedinUrl, ...FIXED_SOCIAL_URLS].filter(Boolean);
 
@@ -567,10 +567,7 @@ function renderCategoryFilters(allSortedProjects, dict) {
       if (state.activeCategory === nextCat) return;
       state.activeCategory = nextCat;
       renderPortfolioProjects();
-      const stage = document.getElementById('portfolioScrollStage');
-      if (stage) {
-        stage.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (typeof window.announceStatus === 'function') {
         window.announceStatus(`${dict.filters[nextCat]}: ${counts[nextCat]}`);
       }

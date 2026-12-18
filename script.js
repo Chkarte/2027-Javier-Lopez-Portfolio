@@ -312,19 +312,14 @@ function closeActiveModal(event) {
   if (event) {
     event.preventDefault();
   }
-  const scrollStage = document.getElementById('portfolioScrollStage');
-  const prevScrollTop = scrollStage ? scrollStage.scrollTop : window.scrollY;
+  const prevScrollY = window.scrollY;
   if (window.location.hash) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     if (document.querySelector('.modal:target')) {
       window.location.hash = 'close';
       history.replaceState(null, '', window.location.pathname + window.location.search);
-      if (scrollStage) {
-        scrollStage.scrollTop = prevScrollTop;
-      } else {
-        window.scrollTo(0, prevScrollTop);
-      }
+      window.scrollTo(0, prevScrollY);
     }
   }
   if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
@@ -367,10 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (brandLink) {
     brandLink.addEventListener('click', (event) => {
       event.preventDefault();
-      const stage = document.getElementById('portfolioScrollStage');
-      if (stage) {
-        stage.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 

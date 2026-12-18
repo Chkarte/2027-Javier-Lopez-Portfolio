@@ -325,22 +325,29 @@ button.bot:active {
 }
 
 /* ==========================================================================
-   Viewport-Locked Canvas + Fixed Category Filter Bar + Imaginary-Line Card Clip
+   Native Page Scroll Canvas + Embedded Header Filter Bar
+   (Restores smooth cables background scroll & animation while cards glide
+    cleanly beneath the opaque fixed header and footer)
    ========================================================================== */
 
 html,
 body {
-  height: 100%;
-  min-height: 100dvh;
-  overflow: hidden;
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
 }
 
 .patternbox,
 .cablesbox {
   min-height: 100vh;
   min-height: 100dvh;
-  height: 100%;
   width: 100%;
+}
+
+main.main {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 .portfolio-filters {
@@ -421,45 +428,19 @@ body {
   width: auto !important;
 }
 
-/* Clipped Scroll Stage: starts seamlessly at the bottom edge of <header> */
+/* Portfolio Grid Wrapper: starts cleanly below the fixed header (including filters) */
 .portfolio-scroll-stage {
-  position: fixed;
-  top: var(--cards-clip-top);
-  left: 0;
-  right: 0;
-  bottom: var(--footer-top-offset);
+  position: relative;
+  width: 100%;
   z-index: 4;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
   box-sizing: border-box;
-  padding: 18px 0 36px 0;
+  padding: calc(var(--header-bottom) + 18px) 0 calc(var(--footer-top-offset) + 42px) 0;
   outline: none;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 194, 14, 0.72) transparent;
-}
-
-.portfolio-scroll-stage::-webkit-scrollbar {
-  width: 7px;
-}
-
-.portfolio-scroll-stage::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.portfolio-scroll-stage::-webkit-scrollbar-thumb {
-  background: rgba(255, 194, 14, 0.62);
-  border-radius: 999px;
-}
-
-.portfolio-scroll-stage::-webkit-scrollbar-thumb:hover {
-  background: #ffc20e;
 }
 
 .portfolio-scroll-stage > .fc {
   margin-top: 0 !important;
-  margin-bottom: 36px !important;
+  margin-bottom: 0 !important;
 }
 
 .portfolio-scroll-stage > .fc .item:first-child {
@@ -529,7 +510,7 @@ html.dark .portfolio-empty-state {
   }
 
   .portfolio-scroll-stage {
-    padding-top: 12px;
+    padding-top: calc(var(--header-bottom) + 12px);
   }
 }
 
@@ -559,7 +540,7 @@ html.dark .portfolio-empty-state {
   }
 
   .portfolio-scroll-stage {
-    padding-top: 16px;
+    padding-top: calc(var(--header-bottom) + 16px);
   }
 }
 
