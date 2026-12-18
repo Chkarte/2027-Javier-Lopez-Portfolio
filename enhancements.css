@@ -346,8 +346,9 @@ body {
 }
 
 main.main {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
 }
 
 .portfolio-filters {
@@ -441,6 +442,8 @@ main.main {
 .portfolio-scroll-stage > .fc {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
 }
 
 .portfolio-scroll-stage > .fc .item:first-child {
