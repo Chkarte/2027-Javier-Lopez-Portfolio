@@ -1,17 +1,47 @@
 .float {
     position: fixed; /* Fija el botón en la pantalla */
-    width: 60px;
-    height: 60px;
+    width: 58px;
+    height: 58px;
     background-color: #ffc20e;
     color: teal;
-    border-radius: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
     text-align: center;
     font-size: 30px;
-    z-index: 100; /* Asegura que esté por encima de otros elementos */
-    bottom: calc(max(8vh, 56px) + 16px);
+    line-height: 1;
+    z-index: 100; /* Asegura que esté por encima del footer y las tarjetas */
+    bottom: 27px;
     right: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.float:hover,
+.float:focus-visible {
+    transform: scale(1.06);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
 }
 
 .my-float {
-    margin-top: 16px;
+    margin: 0 !important;
+    line-height: 1 !important;
+}
+
+@media screen and (max-width: 680px) and (orientation: portrait) {
+    .float {
+        width: 50px;
+        height: 50px;
+        font-size: 26px;
+    }
+}
+
+@media screen and (orientation: landscape) and (max-height: 540px) {
+    .float {
+        width: 46px;
+        height: 46px;
+        font-size: 24px;
+    }
 }

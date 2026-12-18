@@ -969,6 +969,12 @@ function renderPortfolioProjects() {
   if (activeModal && typeof window.preloadModalImages === 'function') {
     window.preloadModalImages(activeModal);
   }
+
+  // Re-align WhatsApp button to the exact empty gutter between cards and viewport right edge
+  if (typeof window.adjustWhatsAppButton === 'function') {
+    window.adjustWhatsAppButton();
+    requestAnimationFrame(window.adjustWhatsAppButton);
+  }
 }
 
 // --- Firestore Data Loading (Bounded One-Time Reads for Quota Efficiency) ---

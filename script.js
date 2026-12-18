@@ -264,47 +264,67 @@ function adjustWhatsAppButton() {
   const floatButton = document.querySelector('.float');
   const footer = document.querySelector('.footer');
   const footerHeight = footer ? footer.getBoundingClientRect().height : 64;
-  const gap = 14;
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
 
-  const socialsWrap = document.getElementById('footerSocials');
-  const socialsRect = socialsWrap ? socialsWrap.getBoundingClientRect() : null;
-  const hasSocials = Boolean(socialsRect && socialsRect.width > 0 && socialsRect.height > 0);
-
-  let centerX = null;
-  if (hasSocials) {
-    if (window.innerWidth <= 680 && window.innerHeight > window.innerWidth) {
-      centerX = window.innerWidth - 44;
-    } else {
-      centerX = socialsRect.left + socialsRect.width / 2;
+  // Find the right-most edge of the rendered project cards
+  const grid = document.getElementById('portfolioGrid');
+  let cardsRight = null;
+  if (grid) {
+    const cards = grid.querySelectorAll('.item');
+    const sampleCount = Math.min(cards.length, 8);
+    for (let i = 0; i < sampleCount; i += 1) {
+      const r = cards[i].getBoundingClientRect();
+      if (r.width > 0 && (cardsRight === null || r.right > cardsRight)) {
+        cardsRight = r.right;
+      }
+    }
+    if (cardsRight === null) {
+      const gridRect = grid.getBoundingClientRect();
+      if (gridRect.width > 0) {
+        cardsRight = gridRect.right;
+      }
     }
   }
 
+  const floatRect = floatButton ? floatButton.getBoundingClientRect() : null;
+  const floatWidth = floatRect && floatRect.width > 0 ? floatRect.width : 58;
+  const floatHeight = floatRect && floatRect.height > 0 ? floatRect.height : 58;
+
+  // Ensure we also stay clear of right-aligned footer social icons when straddling the footer edge
+  const socialsWrap = document.getElementById('footerSocials');
+  const socialsRect = socialsWrap ? socialsWrap.getBoundingClientRect() : null;
+  const socialsRight = socialsRect && socialsRect.width > 0 ? socialsRect.right : 0;
+
+  let gutterLeft = cardsRight !== null ? cardsRight : viewportWidth - floatWidth - 24;
+  if (socialsRight > gutterLeft && viewportWidth - socialsRight >= floatWidth + 10) {
+    gutterLeft = socialsRight;
+  }
+
+  const gutterCenterX = (gutterLeft + viewportWidth) / 2;
+
   if (floatButton) {
-    floatButton.style.bottom = `${Math.round(footerHeight + gap)}px`;
-    if (centerX !== null) {
-      const floatWidth = floatButton.getBoundingClientRect().width || 60;
-      const targetLeft = Math.max(8, Math.min(window.innerWidth - floatWidth - 8, centerX - floatWidth / 2));
-      floatButton.style.left = `${Math.round(targetLeft)}px`;
-      floatButton.style.right = 'auto';
-    } else {
-      floatButton.style.left = 'auto';
-      floatButton.style.right = '16px';
-    }
+    // Sit vertically halfway between the body and the footer (centered on the footer top border)
+    const straddleBottom = Math.max(4, Math.round(footerHeight - floatHeight / 2));
+    const targetLeft = Math.max(
+      8,
+      Math.min(viewportWidth - floatWidth - 6, gutterCenterX - floatWidth / 2)
+    );
+    floatButton.style.bottom = `${straddleBottom}px`;
+    floatButton.style.left = `${Math.round(targetLeft)}px`;
+    floatButton.style.right = 'auto';
   }
 
   const adminFab = document.getElementById('adminFab');
   if (adminFab) {
-    const floatHeight = floatButton ? floatButton.getBoundingClientRect().height : 60;
-    adminFab.style.bottom = `${Math.round(footerHeight + gap + floatHeight + 10)}px`;
-    if (centerX !== null) {
-      const fabWidth = adminFab.getBoundingClientRect().width || 88;
-      const fabLeft = Math.max(8, Math.min(window.innerWidth - fabWidth - 8, centerX - fabWidth / 2));
-      adminFab.style.left = `${Math.round(fabLeft)}px`;
-      adminFab.style.right = 'auto';
-    } else {
-      adminFab.style.left = 'auto';
-      adminFab.style.right = '16px';
-    }
+    const fabWidth = adminFab.getBoundingClientRect().width || 88;
+    const fabBottom = Math.round(footerHeight + floatHeight / 2 + 12);
+    const fabLeft = Math.max(
+      8,
+      Math.min(viewportWidth - fabWidth - 8, gutterCenterX - fabWidth / 2)
+    );
+    adminFab.style.bottom = `${fabBottom}px`;
+    adminFab.style.left = `${Math.round(fabLeft)}px`;
+    adminFab.style.right = 'auto';
   }
 }
 
