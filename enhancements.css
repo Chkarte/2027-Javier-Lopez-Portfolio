@@ -545,8 +545,12 @@ html.dark .portfolio-empty-state {
 }
 
 /* ==========================================================================
-   About Overlay CV PDF Download Button
+   About Overlay Layering & CV PDF Download Button
    ========================================================================== */
+
+#myNav.overlay {
+  z-index: 9500 !important;
+}
 
 .about-actions-row {
   display: flex;

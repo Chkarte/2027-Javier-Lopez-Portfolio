@@ -125,7 +125,7 @@
 <link href="style.css?v=39" rel="stylesheet" type="text/css" />
 <link rel="stylesheet" href="whatsapp.css?v=31">
 <link rel="stylesheet" href="admin.css?v=40">
-<link rel="stylesheet" href="enhancements.css?v=40">
+<link rel="stylesheet" href="enhancements.css?v=41">
 </head>
 
 <body>
@@ -183,27 +183,6 @@
             <div><strong>Art Direction &amp; Display Strategy</strong></div>
           </a>
 
-          <div id="myNav" class="overlay" role="dialog" aria-modal="true" aria-labelledby="aboutHeading" aria-hidden="true">
-            <a href="javascript:void(0)" class="closebtn" id="closeNavBtn" onClick="closeNav()" aria-label="Close About menu">&times;</a>
-            <div class="overlay-content">
-              <h2 id="aboutHeading">Hello!</h2>
-              <a id="aboutBody" class="about"></a>
-              <div class="about-actions-row">
-                <a id="cvDownloadLink" class="about-cv-btn" href="cv.html" target="_blank" rel="noopener noreferrer" aria-label="Download or print Javier López CV in PDF format">
-                  <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
-                  <span id="cvDownloadLabel">Download CV (PDF)</span>
-                </a>
-              </div>
-              <br>
-              <img src="chk-tag.png" alt="Firma artística CHK de Javier López" loading="lazy" decoding="async">
-              <div class="about-admin-footer">
-                <button id="openAdminFromAbout" type="button" class="about-admin-trigger" aria-label="Acceso administrador">
-                  <i class="fa fa-lock" aria-hidden="true"></i> Admin
-                </button>
-              </div>
-            </div>
-          </div>
-
           <div class="header-controls">
             <button id="langToggle" type="button" class="lang-toggle-btn" aria-label="Cambiar idioma a español" title="Cambiar idioma / Switch language">ES</button>
 
@@ -247,6 +226,28 @@
           <div class="fc" id="portfolioGrid" role="list" aria-label="Selected Art Direction, Retail Display and Graphic Design Projects"></div>
         </div>
       </main>
+
+      <!-- About Fullscreen Overlay (Outside <header> so it always sits cleanly above header, filters & footer) -->
+      <div id="myNav" class="overlay" role="dialog" aria-modal="true" aria-labelledby="aboutHeading" aria-hidden="true">
+        <a href="javascript:void(0)" class="closebtn" id="closeNavBtn" onClick="closeNav()" aria-label="Close About menu">&times;</a>
+        <div class="overlay-content">
+          <h2 id="aboutHeading">Hello!</h2>
+          <a id="aboutBody" class="about"></a>
+          <div class="about-actions-row">
+            <a id="cvDownloadLink" class="about-cv-btn" href="cv.html" target="_blank" rel="noopener noreferrer" aria-label="Download or print Javier López CV in PDF format">
+              <i class="fa fa-file-pdf-o" aria-hidden="true"></i>
+              <span id="cvDownloadLabel">Download CV (PDF)</span>
+            </a>
+          </div>
+          <br>
+          <img src="chk-tag.png" alt="Firma artística CHK de Javier López" loading="lazy" decoding="async">
+          <div class="about-admin-footer">
+            <button id="openAdminFromAbout" type="button" class="about-admin-trigger" aria-label="Acceso administrador">
+              <i class="fa fa-lock" aria-hidden="true"></i> Admin
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Project Detail Modals Container (Outside <main> so modals always sit cleanly above header & crosses) -->
       <div id="portfolioModals"></div>
