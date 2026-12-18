@@ -411,6 +411,12 @@
   gap: 12px;
 }
 
+.admin-project-row.is-featured-row {
+  border-color: #e6b800;
+  border-left: 4px solid #ffc20e;
+  background: #fffdf4;
+}
+
 .admin-project-thumb {
   width: 60px;
   height: 60px;
@@ -444,11 +450,19 @@
   text-overflow: ellipsis;
 }
 
+.admin-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
 .admin-status-tag {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: 0;
   padding: 2px 6px;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   border-radius: 3px;
   text-transform: uppercase;
@@ -463,6 +477,43 @@
 .admin-status-tag.is-hidden {
   background: #f3f4f6;
   color: #4b5563;
+}
+
+.admin-status-tag.is-featured {
+  background: #fff3c4;
+  color: #7c5600;
+  border: 1px solid #f0c948;
+}
+
+.admin-status-tag.is-kpi {
+  background: #e2f3f3;
+  color: #005c5c;
+  border: 1px solid #b3dada;
+}
+
+.admin-star-btn {
+  background: #ffffff;
+  color: #6b7b7d;
+  border-color: #bdd4d6;
+  min-width: 32px;
+  font-size: 0.88rem;
+  line-height: 1;
+}
+
+.admin-star-btn:hover:not(:disabled) {
+  background: #fff8db;
+  border-color: #e6b800;
+  color: #9e6b00;
+}
+
+.admin-star-btn.is-featured {
+  background: #ffc20e;
+  border-color: #dca600;
+  color: #162426;
+}
+
+.admin-star-btn.is-featured:hover:not(:disabled) {
+  background: #eab004;
 }
 
 .admin-row-actions {
@@ -563,6 +614,33 @@
   width: 18px;
   height: 18px;
   accent-color: #008080;
+}
+
+.admin-flags-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.admin-kpi-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f2f9f9;
+  border: 1px solid #c3dedf;
+  border-left: 3px solid #008080;
+  border-radius: 5px;
+}
+
+.admin-kpi-box-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #006666;
 }
 
 /* Cover & Gallery Editor */

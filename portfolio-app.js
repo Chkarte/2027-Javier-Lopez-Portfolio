@@ -19,6 +19,7 @@ import {
   query,
   where,
   limit,
+  writeBatch,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 import { DEFAULT_SITE_CONFIG, DEFAULT_PROJECTS } from './default-data.js';
@@ -76,36 +77,67 @@ function getLocalizedSiteConfig(cfg, lang) {
   };
 }
 
+function sortProjects(list) {
+  return [...list].sort((a, b) => {
+    const featDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+    if (featDiff !== 0) return featDiff;
+    return (Number(a.order) || 0) - (Number(b.order) || 0);
+  });
+}
+
 function getLocalizedProject(proj, lang) {
   const tr = PROJECT_TRANSLATIONS[proj.id];
+  const baseDefault = DEFAULT_PROJECTS_BY_ID.get(proj.id);
+
+  // Helper: preserve any custom value saved by Javier in Firestore, only localizing untouched defaults
+  const pickField = (field, targetLang) => {
+    const rawVal = typeof proj[field] === 'string' ? proj[field] : '';
+    const defaultVal = baseDefault && typeof baseDefault[field] === 'string' ? baseDefault[field] : '';
+    const translated = tr && tr[targetLang] && typeof tr[targetLang][field] === 'string' ? tr[targetLang][field] : '';
+
+    if (field === 'role' || field === 'channel' || field === 'impact') {
+      if (rawVal && rawVal !== defaultVal) return rawVal;
+      return translated || rawVal || defaultVal;
+    }
+
+    if (targetLang === 'es') {
+      if (rawVal && baseDefault && rawVal !== defaultVal) return rawVal;
+      return translated || rawVal;
+    }
+
+    if (!baseDefault || rawVal === defaultVal) {
+      return translated || rawVal;
+    }
+    return rawVal;
+  };
+
   if (!tr) return proj;
 
-  const baseDefault = DEFAULT_PROJECTS_BY_ID.get(proj.id);
   if (lang === 'es' && tr.es) {
     return {
       ...proj,
-      cardTitle: tr.es.cardTitle || proj.cardTitle,
-      modalTitle: tr.es.modalTitle || proj.modalTitle,
-      caption: tr.es.caption || proj.caption,
-      description: tr.es.description || proj.description,
-      locationYear: tr.es.locationYear || proj.locationYear
+      cardTitle: pickField('cardTitle', 'es'),
+      modalTitle: pickField('modalTitle', 'es'),
+      caption: pickField('caption', 'es'),
+      description: pickField('description', 'es'),
+      locationYear: pickField('locationYear', 'es'),
+      role: pickField('role', 'es'),
+      channel: pickField('channel', 'es'),
+      impact: pickField('impact', 'es')
     };
   }
 
   if (lang === 'en' && tr.en) {
-    const pickProofread = (field) => {
-      if (!baseDefault || proj[field] === baseDefault[field]) {
-        return tr.en[field] || proj[field];
-      }
-      return proj[field];
-    };
     return {
       ...proj,
-      cardTitle: pickProofread('cardTitle'),
-      modalTitle: pickProofread('modalTitle'),
-      caption: pickProofread('caption'),
-      description: pickProofread('description'),
-      locationYear: pickProofread('locationYear')
+      cardTitle: pickField('cardTitle', 'en'),
+      modalTitle: pickField('modalTitle', 'en'),
+      caption: pickField('caption', 'en'),
+      description: pickField('description', 'en'),
+      locationYear: pickField('locationYear', 'en'),
+      role: pickField('role', 'en'),
+      channel: pickField('channel', 'en'),
+      impact: pickField('impact', 'en')
     };
   }
 
@@ -132,6 +164,9 @@ const LIMITS = {
   caption: 160,
   description: 2500,
   locationYear: 140,
+  role: 140,
+  channel: 160,
+  impact: 320,
   imageRef: 500,
   imagesMax: 24,
   mediaDataUrlMax: 400000,
@@ -258,28 +293,67 @@ async function resolveImageSrc(ref) {
   return '';
 }
 
+function markCardLoaded(el, src) {
+  if (!src) {
+    el.classList.remove('is-img-loading');
+    el.classList.add('is-img-loaded');
+    return;
+  }
+  el.style.backgroundImage = `url("${src.replace(/"/g, '\\"')}")`;
+  if (!el.classList.contains('item')) return;
+
+  const probe = new Image();
+  const finish = () => {
+    el.classList.remove('is-img-loading');
+    el.classList.add('is-img-loaded');
+  };
+  probe.onload = finish;
+  probe.onerror = finish;
+  probe.src = src;
+  if (probe.complete) {
+    finish();
+  }
+}
+
 function applyResolvedBackground(el, imageRef) {
   if (!imageRef) return;
+  if (el.classList.contains('item')) {
+    el.classList.add('is-img-loading');
+  }
   if (!imageRef.startsWith('media:')) {
-    el.style.backgroundImage = `url("${imageRef.replace(/"/g, '\\"')}")`;
+    markCardLoaded(el, imageRef);
     return;
   }
   resolveImageSrc(imageRef).then((src) => {
-    if (src) {
-      el.style.backgroundImage = `url("${src}")`;
-    }
+    markCardLoaded(el, src);
   });
+}
+
+function attachImgFadeIn(imgEl) {
+  if (!imgEl || !imgEl.classList.contains('fade-img')) return;
+  const reveal = () => {
+    imgEl.classList.add('is-loaded');
+  };
+  imgEl.addEventListener('load', reveal, { once: true });
+  imgEl.addEventListener('error', reveal, { once: true });
+  if (imgEl.complete && imgEl.naturalWidth > 0) {
+    reveal();
+  }
 }
 
 function applyResolvedImg(imgEl, imageRef) {
   if (!imageRef) return;
   if (!imageRef.startsWith('media:')) {
     imgEl.src = imageRef;
+    attachImgFadeIn(imgEl);
     return;
   }
   resolveImageSrc(imageRef).then((src) => {
     if (src) {
       imgEl.src = src;
+      attachImgFadeIn(imgEl);
+    } else if (imgEl.classList.contains('fade-img')) {
+      imgEl.classList.add('is-loaded');
     }
   });
 }
@@ -590,9 +664,7 @@ function renderPortfolioProjects() {
   const lang = getActiveLang();
   const dict = SITE_TRANSLATIONS[lang] || SITE_TRANSLATIONS.en;
 
-  const sorted = [...state.projects]
-    .filter((p) => state.isAdmin || p.visible !== false)
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  const sorted = sortProjects(state.projects.filter((p) => state.isAdmin || p.visible !== false));
 
   renderCategoryFilters(sorted, dict);
 
@@ -601,13 +673,29 @@ function renderPortfolioProjects() {
     modalsContainer.textContent = '';
   }
 
+  const localizedSorted = sorted.map((rawProj) => ({
+    raw: rawProj,
+    proj: getLocalizedProject(rawProj, lang),
+    matchesCategory: state.activeCategory === 'all' || getProjectCategories(rawProj).has(state.activeCategory)
+  }));
+
+  const filteredNavItems = localizedSorted.filter((entry) => entry.matchesCategory);
+  const allNavItems = localizedSorted;
+
+  // Expose ordered modal metadata for script.js keyboard & preloading helpers
+  window.__jlpVisibleModals = (filteredNavItems.length > 0 ? filteredNavItems : allNavItems).map((entry) => ({
+    modalId: `modal-${entry.proj.id}`,
+    title: entry.proj.modalTitle,
+    coverImage: entry.proj.coverImage,
+    firstImage: Array.isArray(entry.proj.images) && entry.proj.images[0] ? entry.proj.images[0] : entry.proj.coverImage
+  }));
+
   const cardsFragment = document.createDocumentFragment();
   const modalsFragment = document.createDocumentFragment();
   const localizedPublicProjects = [];
   let visibleCardCount = 0;
 
-  sorted.forEach((rawProj) => {
-    const proj = getLocalizedProject(rawProj, lang);
+  localizedSorted.forEach(({ proj, matchesCategory }) => {
     if (proj.visible !== false) {
       localizedPublicProjects.push(proj);
     }
@@ -615,8 +703,6 @@ function renderPortfolioProjects() {
     const modalId = `modal-${proj.id}`;
     const titleId = `${modalId}-title`;
     const metaSuffix = proj.locationYear ? ` (${proj.locationYear})` : '';
-    const matchesCategory =
-      state.activeCategory === 'all' || getProjectCategories(rawProj).has(state.activeCategory);
 
     // 1. Project Square Card (only append to grid if matches active category filter)
     if (matchesCategory) {
@@ -713,10 +799,14 @@ function renderPortfolioProjects() {
     gallery.forEach((imgRef, idx) => {
       const li = document.createElement('li');
       const img = document.createElement('img');
+      img.className = 'fade-img';
       img.alt = dict.imageAlt(proj.modalTitle, proj.caption, proj.locationYear, idx + 1, gallery.length);
       img.title = dict.zoomHint;
       img.loading = 'lazy';
       img.decoding = 'async';
+      if (typeof imgRef === 'string' && !imgRef.startsWith('media:')) {
+        img.dataset.preloadSrc = imgRef;
+      }
       applyResolvedImg(img, imgRef);
       li.appendChild(img);
       ul.appendChild(li);
@@ -748,6 +838,31 @@ function renderPortfolioProjects() {
     const infoPanel = document.createElement('div');
     infoPanel.className = 'modal-info-panel';
 
+    // Optional Trade Marketing Case-Study / KPI Strip
+    const kpiEntries = [
+      { label: dict.kpiRole, value: String(proj.role || '').trim(), wide: false },
+      { label: dict.kpiChannel, value: String(proj.channel || '').trim(), wide: false },
+      { label: dict.kpiImpact, value: String(proj.impact || '').trim(), wide: true }
+    ].filter((item) => Boolean(item.value));
+
+    if (kpiEntries.length > 0) {
+      const kpiStrip = document.createElement('dl');
+      kpiStrip.className = 'modal-kpi-strip';
+      kpiEntries.forEach((entry) => {
+        const cell = document.createElement('div');
+        cell.className = entry.wide ? 'modal-kpi-cell is-impact' : 'modal-kpi-cell';
+        const dt = document.createElement('dt');
+        dt.className = 'modal-kpi-label';
+        dt.textContent = entry.label;
+        const dd = document.createElement('dd');
+        dd.className = 'modal-kpi-value';
+        dd.textContent = entry.value;
+        cell.append(dt, dd);
+        kpiStrip.appendChild(cell);
+      });
+      infoPanel.appendChild(kpiStrip);
+    }
+
     const descP = document.createElement('p');
     appendMultilineText(descP, proj.description);
     if (proj.locationYear) {
@@ -769,6 +884,62 @@ function renderPortfolioProjects() {
     bodyGrid.append(galleryStage, infoPanel);
 
     slider.append(headerBar, bodyGrid);
+
+    // Bottom Prev / Next Project Navigation Bar (respects active category filter)
+    const navPool = matchesCategory && filteredNavItems.length > 1 ? filteredNavItems : allNavItems;
+    const currentNavIdx = navPool.findIndex((entry) => entry.proj.id === proj.id);
+    if (navPool.length > 1 && currentNavIdx !== -1) {
+      const prevEntry = navPool[(currentNavIdx - 1 + navPool.length) % navPool.length].proj;
+      const nextEntry = navPool[(currentNavIdx + 1) % navPool.length].proj;
+
+      const projectNav = document.createElement('nav');
+      projectNav.className = 'modal-project-nav';
+      projectNav.setAttribute('aria-label', dict.projectNavAria);
+
+      const prevProjBtn = document.createElement('button');
+      prevProjBtn.type = 'button';
+      prevProjBtn.className = 'modal-project-nav-btn is-prev';
+      prevProjBtn.dataset.targetModal = `modal-${prevEntry.id}`;
+      prevProjBtn.setAttribute('aria-label', dict.prevProjectAria(prevEntry.modalTitle));
+      prevProjBtn.title = prevEntry.modalTitle;
+      const prevArrow = document.createElement('span');
+      prevArrow.className = 'modal-nav-arrow';
+      prevArrow.setAttribute('aria-hidden', 'true');
+      prevArrow.textContent = '\u2039';
+      const prevText = document.createElement('span');
+      prevText.className = 'modal-nav-label';
+      prevText.textContent = dict.prevProject;
+      const prevTitle = document.createElement('span');
+      prevTitle.className = 'modal-nav-title';
+      prevTitle.textContent = prevEntry.modalTitle;
+      prevProjBtn.append(prevArrow, prevText, prevTitle);
+
+      const counterSpan = document.createElement('span');
+      counterSpan.className = 'modal-project-counter';
+      counterSpan.textContent = `${currentNavIdx + 1} / ${navPool.length}`;
+
+      const nextProjBtn = document.createElement('button');
+      nextProjBtn.type = 'button';
+      nextProjBtn.className = 'modal-project-nav-btn is-next';
+      nextProjBtn.dataset.targetModal = `modal-${nextEntry.id}`;
+      nextProjBtn.setAttribute('aria-label', dict.nextProjectAria(nextEntry.modalTitle));
+      nextProjBtn.title = nextEntry.modalTitle;
+      const nextTitle = document.createElement('span');
+      nextTitle.className = 'modal-nav-title';
+      nextTitle.textContent = nextEntry.modalTitle;
+      const nextText = document.createElement('span');
+      nextText.className = 'modal-nav-label';
+      nextText.textContent = dict.nextProject;
+      const nextArrow = document.createElement('span');
+      nextArrow.className = 'modal-nav-arrow';
+      nextArrow.setAttribute('aria-hidden', 'true');
+      nextArrow.textContent = '\u203a';
+      nextProjBtn.append(nextTitle, nextText, nextArrow);
+
+      projectNav.append(prevProjBtn, counterSpan, nextProjBtn);
+      slider.appendChild(projectNav);
+    }
+
     content.appendChild(slider);
     modal.appendChild(content);
 
@@ -791,6 +962,12 @@ function renderPortfolioProjects() {
   // Re-initialize Swiffy Slider on freshly created modal sliders
   if (window.swiffyslider && typeof window.swiffyslider.init === 'function') {
     window.swiffyslider.init(modalsContainer);
+  }
+
+  // If a project modal is currently open via hash, eagerly preload its photos
+  const activeModal = document.querySelector('.modal:target');
+  if (activeModal && typeof window.preloadModalImages === 'function') {
+    window.preloadModalImages(activeModal);
   }
 }
 
@@ -852,13 +1029,11 @@ async function loadCloudProjects() {
     const snap = await getDocs(q);
     if (!snap.empty) {
       state.hasCloudProjects = true;
-      state.projects = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+      state.projects = sortProjects(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       renderPortfolioProjects();
     } else {
       state.hasCloudProjects = false;
-      state.projects = DEFAULT_PROJECTS.map((p) => ({ ...p, images: [...p.images] }));
+      state.projects = sortProjects(DEFAULT_PROJECTS.map((p) => ({ ...p, images: [...p.images] })));
       renderPortfolioProjects();
     }
   } catch (error) {
@@ -1013,6 +1188,9 @@ function buildValidatedProjectPayload(draft, isCreate) {
   const caption = String(draft.caption || '').trim().slice(0, LIMITS.caption);
   const description = String(draft.description || '').trim().slice(0, LIMITS.description);
   const locationYear = String(draft.locationYear || '').trim().slice(0, LIMITS.locationYear);
+  const role = String(draft.role || '').trim().slice(0, LIMITS.role);
+  const channel = String(draft.channel || '').trim().slice(0, LIMITS.channel);
+  const impact = String(draft.impact || '').trim().slice(0, LIMITS.impact);
   const coverImage = String(draft.coverImage || '').trim().slice(0, LIMITS.imageRef);
   const images = (Array.isArray(draft.images) ? draft.images : [])
     .map((ref) => String(ref || '').trim().slice(0, LIMITS.imageRef))
@@ -1020,6 +1198,7 @@ function buildValidatedProjectPayload(draft, isCreate) {
     .slice(0, LIMITS.imagesMax);
   const order = Math.max(0, Math.min(10000, Math.round(Number(draft.order) || 0)));
   const visible = Boolean(draft.visible);
+  const featured = Boolean(draft.featured);
 
   if (!cardTitle) throw new Error('El título de la tarjeta es obligatorio.');
   if (!modalTitle) throw new Error('El título del modal es obligatorio.');
@@ -1043,10 +1222,14 @@ function buildValidatedProjectPayload(draft, isCreate) {
       caption,
       description,
       locationYear,
+      role,
+      channel,
+      impact,
       coverImage,
       images,
       order,
       visible,
+      featured,
       ownerId: auth.currentUser.uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
@@ -1059,10 +1242,14 @@ function buildValidatedProjectPayload(draft, isCreate) {
     caption,
     description,
     locationYear,
+    role,
+    channel,
+    impact,
     coverImage,
     images,
     order,
     visible,
+    featured,
     updatedAt: serverTimestamp()
   };
 }
@@ -1194,6 +1381,37 @@ async function toggleProjectVisibility(proj) {
   }
 }
 
+async function toggleProjectFeatured(proj) {
+  if (!state.hasCloudProjects || !state.isAdmin) {
+    showToast('Primero importa tus proyectos a la nube para destacarlos.', 'info');
+    return;
+  }
+  const nextFeatured = !Boolean(proj.featured);
+  setBusy(true);
+  try {
+    try {
+      await updateDoc(doc(db, 'projects', proj.id), {
+        featured: nextFeatured,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `projects/${proj.id}`);
+    }
+    await loadCloudProjects();
+    showToast(
+      nextFeatured
+        ? 'Proyecto destacado arriba de todo (★).'
+        : 'Proyecto quitado de destacados.',
+      'success'
+    );
+  } catch (error) {
+    showToast(getFriendlyErrorMessage(error), 'error');
+  } finally {
+    setBusy(false);
+    renderAdminPanel();
+  }
+}
+
 async function moveProjectOrder(index, direction) {
   if (!state.hasCloudProjects || !state.isAdmin) {
     showToast('Primero importa tus proyectos a la nube para reordenarlos.', 'info');
@@ -1204,22 +1422,28 @@ async function moveProjectOrder(index, direction) {
 
   const current = state.projects[index];
   const neighbor = state.projects[targetIndex];
-  const currentOrder = Number.isInteger(current.order) ? current.order : index;
-  const neighborOrder = Number.isInteger(neighbor.order) ? neighbor.order : targetIndex;
-  const newCurrentOrder = currentOrder === neighborOrder ? targetIndex : neighborOrder;
-  const newNeighborOrder = currentOrder === neighborOrder ? index : currentOrder;
+  if (Boolean(current.featured) !== Boolean(neighbor.featured)) {
+    showToast('Los proyectos destacados (★) siempre se muestran arriba. Quita o agrega ★ para cambiar de grupo.', 'info');
+    return;
+  }
+
+  const reordered = [...state.projects];
+  reordered[index] = neighbor;
+  reordered[targetIndex] = current;
 
   setBusy(true);
   try {
     try {
-      await updateDoc(doc(db, 'projects', current.id), {
-        order: newCurrentOrder,
-        updatedAt: serverTimestamp()
+      const batch = writeBatch(db);
+      reordered.forEach((item, idx) => {
+        if (item.order !== idx) {
+          batch.update(doc(db, 'projects', item.id), {
+            order: idx,
+            updatedAt: serverTimestamp()
+          });
+        }
       });
-      await updateDoc(doc(db, 'projects', neighbor.id), {
-        order: newNeighborOrder,
-        updatedAt: serverTimestamp()
-      });
+      await batch.commit();
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `projects/${current.id}`);
     }
@@ -1451,10 +1675,14 @@ function renderProjectsList(container) {
       caption: 'Art Direction, Display',
       description: '',
       locationYear: 'Chile 2027',
+      role: '',
+      channel: '',
+      impact: '',
       coverImage: '',
       images: [],
       order: 0,
-      visible: true
+      visible: true,
+      featured: false
     };
     clearToast();
     renderAdminPanel();
@@ -1467,8 +1695,14 @@ function renderProjectsList(container) {
   list.className = 'admin-project-list';
 
   state.projects.forEach((proj, index) => {
+    const isFeatured = Boolean(proj.featured);
+    const prevProj = index > 0 ? state.projects[index - 1] : null;
+    const nextProj = index < state.projects.length - 1 ? state.projects[index + 1] : null;
+    const canMoveUp = Boolean(prevProj && Boolean(prevProj.featured) === isFeatured);
+    const canMoveDown = Boolean(nextProj && Boolean(nextProj.featured) === isFeatured);
+
     const row = document.createElement('div');
-    row.className = 'admin-project-row';
+    row.className = `admin-project-row${isFeatured ? ' is-featured-row' : ''}`;
 
     const thumb = document.createElement('img');
     thumb.className = 'admin-project-thumb';
@@ -1486,11 +1720,29 @@ function renderProjectsList(container) {
     sub.className = 'admin-project-sub';
     sub.textContent = `${proj.caption} · ${Array.isArray(proj.images) ? proj.images.length : 0} fotos`;
 
+    const tagsWrap = document.createElement('div');
+    tagsWrap.className = 'admin-tags-row';
+
     const status = document.createElement('span');
     status.className = `admin-status-tag ${proj.visible === false ? 'is-hidden' : 'is-visible'}`;
     status.textContent = proj.visible === false ? 'Oculto' : 'Visible';
+    tagsWrap.appendChild(status);
 
-    meta.append(title, sub, status);
+    if (isFeatured) {
+      const featTag = document.createElement('span');
+      featTag.className = 'admin-status-tag is-featured';
+      featTag.textContent = '★ Destacado';
+      tagsWrap.appendChild(featTag);
+    }
+
+    if (proj.role || proj.channel || proj.impact) {
+      const kpiTag = document.createElement('span');
+      kpiTag.className = 'admin-status-tag is-kpi';
+      kpiTag.textContent = 'KPI';
+      tagsWrap.appendChild(kpiTag);
+    }
+
+    meta.append(title, sub, tagsWrap);
 
     const actions = document.createElement('div');
     actions.className = 'admin-row-actions';
@@ -1519,19 +1771,28 @@ function renderProjectsList(container) {
       confirmBar.append(yesBtn, noBtn);
       actions.appendChild(confirmBar);
     } else {
+      const starBtn = document.createElement('button');
+      starBtn.type = 'button';
+      starBtn.className = `admin-btn admin-btn-sm admin-star-btn${isFeatured ? ' is-featured' : ''}`;
+      starBtn.title = isFeatured ? 'Quitar de destacados' : 'Destacar arriba de todo';
+      starBtn.setAttribute('aria-pressed', isFeatured ? 'true' : 'false');
+      starBtn.disabled = state.busy || !state.hasCloudProjects;
+      starBtn.textContent = isFeatured ? '★' : '☆';
+      starBtn.addEventListener('click', () => toggleProjectFeatured(proj));
+
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
       upBtn.className = 'admin-btn admin-btn-secondary admin-btn-sm';
-      upBtn.title = 'Subir';
-      upBtn.disabled = state.busy || index === 0 || !state.hasCloudProjects;
+      upBtn.title = canMoveUp ? 'Subir' : 'Ya está al inicio de su grupo';
+      upBtn.disabled = state.busy || !canMoveUp || !state.hasCloudProjects;
       upBtn.textContent = '↑';
       upBtn.addEventListener('click', () => moveProjectOrder(index, -1));
 
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
       downBtn.className = 'admin-btn admin-btn-secondary admin-btn-sm';
-      downBtn.title = 'Bajar';
-      downBtn.disabled = state.busy || index === state.projects.length - 1 || !state.hasCloudProjects;
+      downBtn.title = canMoveDown ? 'Bajar' : 'Ya está al final de su grupo';
+      downBtn.disabled = state.busy || !canMoveDown || !state.hasCloudProjects;
       downBtn.textContent = '↓';
       downBtn.addEventListener('click', () => moveProjectOrder(index, 1));
 
@@ -1548,6 +1809,7 @@ function renderProjectsList(container) {
       editBtn.disabled = state.busy || !state.hasCloudProjects;
       editBtn.textContent = 'Editar';
       editBtn.addEventListener('click', () => {
+        const baseDefault = DEFAULT_PROJECTS_BY_ID.get(proj.id);
         state.editingProjectId = proj.id;
         state.draftProject = {
           cardTitle: proj.cardTitle || '',
@@ -1555,10 +1817,14 @@ function renderProjectsList(container) {
           caption: proj.caption || '',
           description: proj.description || '',
           locationYear: proj.locationYear || '',
+          role: proj.role ?? (baseDefault?.role || ''),
+          channel: proj.channel ?? (baseDefault?.channel || ''),
+          impact: proj.impact ?? (baseDefault?.impact || ''),
           coverImage: proj.coverImage || '',
           images: Array.isArray(proj.images) ? [...proj.images] : [],
           order: Number.isInteger(proj.order) ? proj.order : index,
-          visible: proj.visible !== false
+          visible: proj.visible !== false,
+          featured: Boolean(proj.featured)
         };
         clearToast();
         renderAdminPanel();
@@ -1574,7 +1840,7 @@ function renderProjectsList(container) {
         renderAdminPanel();
       });
 
-      actions.append(upBtn, downBtn, visBtn, editBtn, delBtn);
+      actions.append(starBtn, upBtn, downBtn, visBtn, editBtn, delBtn);
     }
 
     row.append(thumb, meta, actions);
@@ -1690,7 +1956,60 @@ function renderProjectEditor(container) {
   });
   form.appendChild(createField('Descripción del proyecto', descInput));
 
-  // Order & visibility row
+  // Trade Marketing / Case-Study KPI Block (Optional)
+  const kpiSection = document.createElement('div');
+  kpiSection.className = 'admin-kpi-box';
+
+  const kpiHeading = document.createElement('p');
+  kpiHeading.className = 'admin-kpi-box-title';
+  kpiHeading.textContent = 'Ficha Trade Marketing / Impacto Comercial (Opcional)';
+  kpiSection.appendChild(kpiHeading);
+
+  const kpiGrid = document.createElement('div');
+  kpiGrid.className = 'admin-grid-2';
+
+  const roleInput = document.createElement('input');
+  roleInput.type = 'text';
+  roleInput.maxLength = LIMITS.role;
+  roleInput.value = draft.role || '';
+  roleInput.placeholder = 'Ej. Líder de Proyecto y Visual Merchandising';
+  roleInput.addEventListener('input', () => {
+    draft.role = roleInput.value;
+  });
+
+  const channelInput = document.createElement('input');
+  channelInput.type = 'text';
+  channelInput.maxLength = LIMITS.channel;
+  channelInput.value = draft.channel || '';
+  channelInput.placeholder = 'Ej. Sony Store / Paris Costanera Center (Retail)';
+  channelInput.addEventListener('input', () => {
+    draft.channel = channelInput.value;
+  });
+
+  kpiGrid.append(
+    createField('Rol', roleInput),
+    createField('Canal / Tiendas / PDV', channelInput)
+  );
+  kpiSection.appendChild(kpiGrid);
+
+  const impactInput = document.createElement('input');
+  impactInput.type = 'text';
+  impactInput.maxLength = LIMITS.impact;
+  impactInput.value = draft.impact || '';
+  impactInput.placeholder = 'Ej. +24% sell-out en audio o Rediseño integral de punto de venta';
+  impactInput.addEventListener('input', () => {
+    draft.impact = impactInput.value;
+  });
+  kpiSection.appendChild(
+    createField(
+      'Resultado / KPI comercial / Alcance',
+      impactInput,
+      'Si completas al menos uno de estos campos, aparecerá una ficha ejecutiva destacada dentro del proyecto.'
+    )
+  );
+  form.appendChild(kpiSection);
+
+  // Order, visibility & featured row
   const gridMeta = document.createElement('div');
   gridMeta.className = 'admin-grid-2';
 
@@ -1703,6 +2022,9 @@ function renderProjectEditor(container) {
     draft.order = Number(orderInput.value) || 0;
   });
 
+  const flagsStack = document.createElement('div');
+  flagsStack.className = 'admin-flags-stack';
+
   const visWrap = document.createElement('label');
   visWrap.className = 'admin-checkbox-row';
   const visCheckbox = document.createElement('input');
@@ -1713,9 +2035,21 @@ function renderProjectEditor(container) {
   });
   visWrap.append(visCheckbox, document.createTextNode('Visible para visitantes públicos'));
 
+  const featWrap = document.createElement('label');
+  featWrap.className = 'admin-checkbox-row';
+  const featCheckbox = document.createElement('input');
+  featCheckbox.type = 'checkbox';
+  featCheckbox.checked = Boolean(draft.featured);
+  featCheckbox.addEventListener('change', () => {
+    draft.featured = featCheckbox.checked;
+  });
+  featWrap.append(featCheckbox, document.createTextNode('★ Destacar al inicio del portafolio'));
+
+  flagsStack.append(visWrap, featWrap);
+
   gridMeta.append(
     createField('Posición (0 = primero)', orderInput),
-    createField('Visibilidad', visWrap)
+    createField('Visibilidad y Destacado', flagsStack)
   );
   form.appendChild(gridMeta);
 

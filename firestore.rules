@@ -134,7 +134,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'cardTitle', 'modalTitle', 'caption', 'description', 'locationYear',
-          'coverImage', 'images', 'order', 'visible', 'ownerId', 'createdAt', 'updatedAt'
+          'coverImage', 'images', 'order', 'visible', 'featured',
+          'role', 'channel', 'impact', 'ownerId', 'createdAt', 'updatedAt'
         ])
         && data.cardTitle is string && data.cardTitle.size() >= 1 && data.cardTitle.size() <= 120
         && data.modalTitle is string && data.modalTitle.size() >= 1 && data.modalTitle.size() <= 160
@@ -148,6 +149,10 @@ service cloud.firestore {
         && isValidImageRef(data.images[0])
         && data.order is int && data.order >= 0 && data.order <= 10000
         && data.visible is bool
+        && (!('featured' in data) || data.featured is bool)
+        && (!('role' in data) || (data.role is string && data.role.size() <= 140))
+        && (!('channel' in data) || (data.channel is string && data.channel.size() <= 160))
+        && (!('impact' in data) || (data.impact is string && data.impact.size() <= 320))
         && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -227,10 +232,12 @@ service cloud.firestore {
         && (
           incoming().diff(existing()).affectedKeys().hasOnly([
             'cardTitle', 'modalTitle', 'caption', 'description', 'locationYear',
-            'coverImage', 'images', 'order', 'visible', 'updatedAt'
+            'coverImage', 'images', 'order', 'visible', 'featured',
+            'role', 'channel', 'impact', 'updatedAt'
           ])
           || incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['visible', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['featured', 'updatedAt'])
         );
       allow delete: if isValidId(projectId) && isAdmin();
     }

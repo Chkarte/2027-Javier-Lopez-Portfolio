@@ -50,7 +50,15 @@ export const SITE_TRANSLATIONS = {
     zoomHint: 'Tap photo to zoom',
     cvDownloadBtn: 'Download CV (PDF)',
     cvDownloadAria: 'Download or print Javier López CV in PDF format',
-    emptyCategory: 'No projects in this category yet.'
+    emptyCategory: 'No projects in this category yet.',
+    kpiRole: 'Role',
+    kpiChannel: 'Channel',
+    kpiImpact: 'Scope & Impact',
+    prevProject: 'Previous',
+    nextProject: 'Next',
+    prevProjectAria: (title) => `Previous project: ${title}`,
+    nextProjectAria: (title) => `Next project: ${title}`,
+    projectNavAria: 'Navigate between portfolio projects'
   },
   es: {
     brandName: 'JAVIER LOPEZ',
@@ -101,7 +109,15 @@ export const SITE_TRANSLATIONS = {
     zoomHint: 'Toca una foto para ampliar',
     cvDownloadBtn: 'Descargar CV (PDF)',
     cvDownloadAria: 'Descargar o imprimir el CV de Javier López en PDF',
-    emptyCategory: 'Aún no hay proyectos en esta categoría.'
+    emptyCategory: 'Aún no hay proyectos en esta categoría.',
+    kpiRole: 'Rol',
+    kpiChannel: 'Canal / PDV',
+    kpiImpact: 'Alcance e Impacto',
+    prevProject: 'Anterior',
+    nextProject: 'Siguiente',
+    prevProjectAria: (title) => `Proyecto anterior: ${title}`,
+    nextProjectAria: (title) => `Proyecto siguiente: ${title}`,
+    projectNavAria: 'Navegar entre proyectos del portafolio'
   }
 };
 
@@ -114,7 +130,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'I led the redesign of Sony Store Kennedy so visitors can experience the brand like never before—through a modern, interactive space that feels more connected to people. It is an environment crafted to inspire, engage, and bring Sony even closer to its audience.',
-      locationYear: 'Sony Store Kennedy, Chile 2025'
+      locationYear: 'Sony Store Kennedy, Chile 2025',
+      role: 'Project Lead, Art Direction & Visual Merchandising',
+      channel: 'Sony Store Flagship — Kennedy, Santiago',
+      impact: 'End-to-end flagship redesign integrating interactive demo zones, shopper flow & global Sony brand standards'
     },
     es: {
       cardTitle: 'SONY STORE\nKENNEDY',
@@ -122,7 +141,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Lideré el rediseño de Sony Store Kennedy para ofrecer una experiencia de marca renovada a través de un espacio moderno, interactivo y cercano. Un entorno concebido para inspirar, conectar y acercar la tecnología de Sony a las personas.',
-      locationYear: 'Sony Store Kennedy, Chile 2025'
+      locationYear: 'Sony Store Kennedy, Chile 2025',
+      role: 'Líder de Proyecto, Dirección de Arte y Visual Merchandising',
+      channel: 'Sony Store Flagship — Kennedy, Santiago',
+      impact: 'Rediseño integral de tienda integrando zonas de demo interactivas, recorrido shopper y estándares globales de marca'
     }
   },
   'project-28': {
@@ -132,7 +154,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'An interactive display table created to showcase a curated selection of Sony speakers and headphones across multiple categories. The layout invites hands-on exploration, allowing shoppers to test and compare products directly on the spot.',
-      locationYear: 'Paris Costanera Center, Chile 2024'
+      locationYear: 'Paris Costanera Center, Chile 2024',
+      role: 'Project Lead & Display Strategy',
+      channel: 'Department Store — Paris Costanera Center',
+      impact: 'Multi-category audio experience table engineered for hands-on product comparison and higher shopper dwell time'
     },
     es: {
       cardTitle: 'MESA MULTICATEGORÍA\nPARIS COSTANERA CENTER',
@@ -140,7 +165,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Mesa interactiva creada para exhibir una selección de parlantes y audífonos Sony de distintas categorías. Su distribución invita a la exploración directa, permitiendo a los clientes probar y comparar los productos en el punto de venta.',
-      locationYear: 'Paris Costanera Center, Chile 2024'
+      locationYear: 'Paris Costanera Center, Chile 2024',
+      role: 'Líder de Proyecto y Estrategia de Display',
+      channel: 'Tienda por Departamentos — Paris Costanera Center',
+      impact: 'Mesa interactiva multicategoría diseñada para comparación directa de audio y mayor tiempo de permanencia en PDV'
     }
   },
   'project-27': {
@@ -150,7 +178,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'The ULT space was designed to showcase Sony’s powerful new audio systems through bold visuals and hands-on demos, letting visitors fully experience the energy and acoustic impact of the lineup.\n\nThe XPLOD area focused on car audio, recreating an in-car listening environment where users could feel the deep bass and clarity that define XPLOD.\n\nBoth installations delivered immersive brand experiences, elevating customer engagement and product visibility in a high-traffic, premium retail setting.',
-      locationYear: 'Sony Store Costanera Center, Chile 2024'
+      locationYear: 'Sony Store Costanera Center, Chile 2024',
+      role: 'Project Direction & Retail Exhibition Design',
+      channel: 'Sony Store — Costanera Center (High-Traffic Mall)',
+      impact: 'Dual experiential wall uniting ULT & XPLOD audio lines with live sound demos and high-impact in-store visibility'
     },
     es: {
       cardTitle: 'MURO ULT Y XPLOD\nSONY STORE COSTANERA CENTER',
@@ -158,7 +189,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'El espacio ULT fue diseñado para presentar los nuevos sistemas de audio de Sony mediante gráficos potentes y demostraciones interactivas, permitiendo vivir de cerca la energía y calidad sonora de la línea.\n\nEl área XPLOD se enfocó en audio para automóviles, recreando una experiencia de cabina para apreciar los graves profundos y la claridad que caracterizan a la marca.\n\nAmbas exhibiciones lograron experiencias inmersivas que potenciaron la interacción y visibilidad de producto en un entorno retail de alto tráfico.',
-      locationYear: 'Sony Store Costanera Center, Chile 2024'
+      locationYear: 'Sony Store Costanera Center, Chile 2024',
+      role: 'Dirección de Proyecto y Diseño de Exhibición Retail',
+      channel: 'Sony Store — Costanera Center (Mall de Alto Tráfico)',
+      impact: 'Muro experiencial dual para líneas ULT y XPLOD con demos sonoras en vivo y alto impacto visual en tienda'
     }
   },
   'project-26': {
@@ -168,7 +202,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'Carefully planned and executed to present a range of Sony soundbars in a cascading layout. The design provides customers with an intuitive, immersive way to compare models across design, features, and audio performance.',
-      locationYear: 'Sony Store Boulevard Mall Marina (Viña del Mar), Chile 2024'
+      locationYear: 'Sony Store Boulevard Mall Marina (Viña del Mar), Chile 2024',
+      role: 'Display Strategy & Visual Merchandising',
+      channel: 'Sony Store — Boulevard Mall Marina, Viña del Mar',
+      impact: 'Cascading comparison wall built to simplify soundbar range differentiation and guided consultative selling'
     },
     es: {
       cardTitle: 'MURO COMPARATIVO SOUNDBARS\nSONY STORE MARINA',
@@ -176,7 +213,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Exhibición planificada y ejecutada para presentar una gama de barras de sonido Sony en formato escalonado. Su objetivo fue ofrecer a los clientes una forma clara e inmersiva de comparar diseño, prestaciones y calidad de audio.',
-      locationYear: 'Sony Store Boulevard Mall Marina (Viña del Mar), Chile 2024'
+      locationYear: 'Sony Store Boulevard Mall Marina (Viña del Mar), Chile 2024',
+      role: 'Estrategia de Display y Visual Merchandising',
+      channel: 'Sony Store — Boulevard Mall Marina, Viña del Mar',
+      impact: 'Muro escalonado diseñado para diferenciar la gama de soundbars y facilitar la venta consultiva en punto de venta'
     }
   },
   'project-25': {
@@ -186,7 +226,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'A full renovation of the Sony corner at Paris Parque Arauco to elevate the shopper experience and align with the brand’s global identity. The refreshed space features an open, modern layout with updated fixtures, enhanced lighting, and dedicated audio and video zones.',
-      locationYear: 'Paris Parque Arauco, Chile 2023'
+      locationYear: 'Paris Parque Arauco, Chile 2023',
+      role: 'Retail Redesign Lead & Visual Merchandising',
+      channel: 'Department Store Corner — Paris Parque Arauco',
+      impact: 'Full corner modernization aligning fixtures, lighting, and dedicated audio/video zones with global brand guidelines'
     },
     es: {
       cardTitle: 'RENOVACIÓN CORNER SONY\nPARIS PARQUE ARAUCO',
@@ -194,7 +237,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Renovación integral del corner Sony en Paris Parque Arauco para mejorar la experiencia del cliente y alinearla con la imagen global de la marca. Incorpora un diseño abierto y contemporáneo con mobiliario actualizado, iluminación optimizada y zonas dedicadas de audio y video.',
-      locationYear: 'Paris Parque Arauco, Chile 2023'
+      locationYear: 'Paris Parque Arauco, Chile 2023',
+      role: 'Líder de Rediseño Retail y Visual Merchandising',
+      channel: 'Corner Multitienda — Paris Parque Arauco',
+      impact: 'Modernización completa de mobiliario, iluminación y zonas de audio/video alineada al estándar global de Sony'
     }
   },
   'project-24': {
@@ -204,7 +250,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
         'A dedicated Sony exhibition created in a prominent corner of a major regional shopping mall in Chile. Designed to showcase Sony’s latest audio innovations, the space integrated interactive displays, live demos, and hands-on stations to strengthen regional brand presence and direct customer engagement.',
-      locationYear: 'Paris Mall Plaza El Trébol (Concepción), Chile 2023'
+      locationYear: 'Paris Mall Plaza El Trébol (Concepción), Chile 2023',
+      role: 'Project Direction & Regional Retail Rollout',
+      channel: 'Department Store — Paris Mall Plaza El Trébol, Concepción',
+      impact: 'Regional flagship corner deployment strengthening Sony audio presence through interactive live demo stations'
     },
     es: {
       cardTitle: 'NUEVO CORNER SONY\nPARIS PLAZA EL TRÉBOL',
@@ -212,7 +261,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Exhibición integral de Sony desarrollada en un corner estratégico de uno de los principales centros comerciales del sur de Chile. El espacio integró exhibidores interactivos, demostraciones en vivo y estaciones de prueba para fortalecer la presencia regional de marca y la conexión directa con el público.',
-      locationYear: 'Paris Mall Plaza El Trébol (Concepción), Chile 2023'
+      locationYear: 'Paris Mall Plaza El Trébol (Concepción), Chile 2023',
+      role: 'Dirección de Proyecto y Despliegue Retail Regional',
+      channel: 'Multitienda — Paris Mall Plaza El Trébol, Concepción',
+      impact: 'Implementación de corner regional con estaciones de prueba en vivo para potenciar presencia de marca en regiones'
     }
   },
   'project-23': {
@@ -221,8 +273,11 @@ export const PROJECT_TRANSLATIONS = {
       modalTitle: 'Soundbar Wall Comparison — Paris Alto Las Condes',
       caption: 'Project Direction, Display, Visual Merchandising',
       description:
-        'A custom exhibition developed to display and compare multiple Sony soundbars side by side, enabling shoppers to effortlessly switch between models and evaluate acoustic quality, features, and performance.',
-      locationYear: 'Paris Alto Las Condes, Chile 2022'
+        'A custom exhibition developed to display and compare multiple Sony soundbars side by side, allowing shoppers to effortlessly switch between models and evaluate acoustic quality, features, and performance.',
+      locationYear: 'Paris Alto Las Condes, Chile 2022',
+      role: 'Display Strategy & Shopper Experience Design',
+      channel: 'Department Store — Paris Alto Las Condes',
+      impact: 'Side-by-side interactive comparison display enabling instant switching across soundbar models at point of sale'
     },
     es: {
       cardTitle: 'MURO COMPARATIVO SOUNDBARS\nPARIS ALTO LAS CONDES',
@@ -230,7 +285,10 @@ export const PROJECT_TRANSLATIONS = {
       caption: 'Dirección de Proyecto, Display, Visual Merchandising',
       description:
         'Exhibición especialmente diseñada para comparar diferentes barras de sonido Sony lado a lado, permitiendo a los visitantes alternar entre modelos con facilidad para evaluar calidad de audio, funciones y potencia.',
-      locationYear: 'Paris Alto Las Condes, Chile 2022'
+      locationYear: 'Paris Alto Las Condes, Chile 2022',
+      role: 'Estrategia de Display y Experiencia Shopper',
+      channel: 'Multitienda — Paris Alto Las Condes',
+      impact: 'Exhibidor comparativo interactivo lado a lado para alternar entre modelos de soundbars en tiempo real en PDV'
     }
   },
   'project-22': {

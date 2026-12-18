@@ -181,6 +181,25 @@
           "type": "boolean",
           "description": "Controls public visibility of the project."
         },
+        "featured": {
+          "type": "boolean",
+          "description": "Optional pin flag that prioritizes the project at the top of the portfolio grid."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional Trade Marketing / creative leadership role displayed in the modal case-study strip."
+        },
+        "channel": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional retail channel, store format, or mall scope displayed in the modal case-study strip."
+        },
+        "impact": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional commercial KPI, sell-out result, or key retail deliverable shown in the modal case-study strip."
+        },
         "ownerId": {
           "type": "string",
           "maxLength": 128,

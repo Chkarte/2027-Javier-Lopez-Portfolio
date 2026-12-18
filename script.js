@@ -328,6 +328,71 @@ function closeActiveModal(event) {
   }
 }
 
+const preloadedSrcSet = new Set();
+
+function warmImageUrl(url) {
+  if (!url || typeof url !== 'string' || url.startsWith('media:') || preloadedSrcSet.has(url)) return;
+  preloadedSrcSet.add(url);
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+}
+
+function preloadModalImages(modalEl) {
+  if (!modalEl) return;
+  const imgs = Array.from(modalEl.querySelectorAll('.slider-container img'));
+  imgs.forEach((img, idx) => {
+    if (idx < 3) {
+      img.loading = 'eager';
+    }
+    const src = img.dataset.preloadSrc || img.currentSrc || img.getAttribute('src');
+    if (src) {
+      warmImageUrl(src);
+    }
+  });
+
+  // Also preload the adjacent next project's cover + first slide for instant switching
+  const list = Array.isArray(window.__jlpVisibleModals) ? window.__jlpVisibleModals : [];
+  if (list.length > 1) {
+    const curIdx = list.findIndex((item) => item.modalId === modalEl.id);
+    if (curIdx !== -1) {
+      const nextItem = list[(curIdx + 1) % list.length];
+      if (nextItem) {
+        warmImageUrl(nextItem.coverImage);
+        warmImageUrl(nextItem.firstImage);
+      }
+    }
+  }
+}
+
+function openProjectModal(modalId) {
+  if (!modalId) return;
+  const targetModal = document.getElementById(modalId);
+  if (!targetModal) return;
+  const prevScrollY = window.scrollY;
+
+  // Replace current hash cleanly so Prev/Next browsing doesn't bloat browser Back history
+  if (window.location.hash !== `#${modalId}`) {
+    window.location.replace(`#${modalId}`);
+  }
+  window.scrollTo(0, prevScrollY);
+
+  const sliderContainer = targetModal.querySelector('.slider-container');
+  if (sliderContainer) {
+    sliderContainer.scrollLeft = 0;
+  }
+  const infoPanel = targetModal.querySelector('.modal-info-panel');
+  if (infoPanel) {
+    infoPanel.scrollTop = 0;
+  }
+
+  preloadModalImages(targetModal);
+  const heading = targetModal.querySelector('h2');
+  if (heading) {
+    announceStatus(heading.textContent || '');
+  }
+}
+
 window.openNav = openNav;
 window.closeNav = closeNav;
 window.toggleDarkMode = toggleDarkMode;
@@ -336,6 +401,8 @@ window.getCurrentLang = getCurrentLang;
 window.syncFixedLayoutMetrics = syncFixedLayoutMetrics;
 window.adjustWhatsAppButton = adjustWhatsAppButton;
 window.closeActiveModal = closeActiveModal;
+window.openProjectModal = openProjectModal;
+window.preloadModalImages = preloadModalImages;
 window.announceStatus = announceStatus;
 window.openLightbox = openLightbox;
 window.closeLightbox = closeLightbox;
@@ -407,6 +474,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const navProjectBtn = event.target.closest('.modal-project-nav-btn[data-target-modal]');
+    if (navProjectBtn) {
+      event.preventDefault();
+      openProjectModal(navProjectBtn.dataset.targetModal);
+      return;
+    }
+
     const shareBtn = event.target.closest('.modal-share-btn');
     if (shareBtn) {
       copyProjectLink(shareBtn);
@@ -437,18 +511,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Focus modal close button when opening a project modal via hash
-  window.addEventListener('hashchange', () => {
+  // Focus modal close button & preload gallery slides when opening a project modal via hash
+  const syncActiveModal = () => {
     const activeModal = document.querySelector('.modal:target');
     if (activeModal) {
+      preloadModalImages(activeModal);
       const closeAnchor = activeModal.querySelector('.modal-close-anchor[href="#"], .modal-contenido > .swiffy-slider > a[href="#"]');
       if (closeAnchor) {
         window.setTimeout(() => closeAnchor.focus(), 60);
       }
     }
-  });
+  };
+  window.addEventListener('hashchange', syncActiveModal);
+  syncActiveModal();
 
-  // Keyboard navigation: Lightbox arrows & Escape layering (Lightbox -> Admin -> About -> Modal)
+  // Keyboard navigation: Lightbox arrows, Shift+Arrow project switch & Escape layering
   document.addEventListener('keydown', (event) => {
     const lightbox = document.getElementById('imageLightbox');
     if (lightbox && !lightbox.hidden) {
@@ -467,6 +544,18 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const activeModal = document.querySelector('.modal:target');
+    if (activeModal && event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const targetBtn = activeModal.querySelector(
+        event.key === 'ArrowLeft' ? '.modal-project-nav-btn.is-prev' : '.modal-project-nav-btn.is-next'
+      );
+      if (targetBtn && targetBtn.dataset.targetModal) {
+        event.preventDefault();
+        openProjectModal(targetBtn.dataset.targetModal);
+      }
+      return;
+    }
+
     if (event.key !== 'Escape') {
       return;
     }
@@ -479,7 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
       closeNav();
       return;
     }
-    if (document.querySelector('.modal:target')) {
+    if (activeModal) {
       closeActiveModal();
     }
   });

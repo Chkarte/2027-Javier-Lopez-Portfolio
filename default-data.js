@@ -46,7 +46,11 @@ export const DEFAULT_PROJECTS = [
       'SSKENNEDY-12.jpg'
     ],
     order: 0,
-    visible: true
+    visible: true,
+    featured: true,
+    role: 'Project Lead, Art Direction & Visual Merchandising',
+    channel: 'Sony Store Flagship — Kennedy, Santiago',
+    impact: 'End-to-end flagship redesign integrating interactive demo zones, shopper flow & global Sony brand standards'
   },
   {
     id: 'project-28',
@@ -72,7 +76,10 @@ export const DEFAULT_PROJECTS = [
       'MESA_PARISCOSTANERA-12.jpg'
     ],
     order: 1,
-    visible: true
+    visible: true,
+    role: 'Project Lead & Display Strategy',
+    channel: 'Department Store — Paris Costanera Center',
+    impact: 'Multi-category audio experience table engineered for hands-on product comparison and higher shopper dwell time'
   },
   {
     id: 'project-27',
@@ -96,7 +103,10 @@ export const DEFAULT_PROJECTS = [
       'ULTXPLOD_SSCOSTANERA-10.jpg'
     ],
     order: 2,
-    visible: true
+    visible: true,
+    role: 'Project Direction & Retail Exhibition Design',
+    channel: 'Sony Store — Costanera Center (High-Traffic Mall)',
+    impact: 'Dual experiential wall uniting ULT & XPLOD audio lines with live sound demos and high-impact in-store visibility'
   },
   {
     id: 'project-26',
@@ -116,7 +126,10 @@ export const DEFAULT_PROJECTS = [
       'PILAR_SSVINA-6.jpg'
     ],
     order: 3,
-    visible: true
+    visible: true,
+    role: 'Display Strategy & Visual Merchandising',
+    channel: 'Sony Store — Boulevard Mall Marina, Viña del Mar',
+    impact: 'Cascading comparison wall built to simplify soundbar range differentiation and guided consultative selling'
   },
   {
     id: 'project-25',
@@ -139,7 +152,10 @@ export const DEFAULT_PROJECTS = [
       'TRASERA_PARISPARQUE-9.jpg'
     ],
     order: 4,
-    visible: true
+    visible: true,
+    role: 'Retail Redesign Lead & Visual Merchandising',
+    channel: 'Department Store Corner — Paris Parque Arauco',
+    impact: 'Full corner modernization aligning fixtures, lighting, and dedicated audio/video zones with global brand guidelines'
   },
   {
     id: 'project-24',
@@ -161,7 +177,10 @@ export const DEFAULT_PROJECTS = [
       'CORNER_PARIS_ELTREBOL-8.jpg'
     ],
     order: 5,
-    visible: true
+    visible: true,
+    role: 'Project Direction & Regional Retail Rollout',
+    channel: 'Department Store — Paris Mall Plaza El Trébol, Concepción',
+    impact: 'Regional flagship corner deployment strengthening Sony audio presence through interactive live demo stations'
   },
   {
     id: 'project-23',
@@ -179,7 +198,10 @@ export const DEFAULT_PROJECTS = [
       'PILAR_PALC-4.jpg'
     ],
     order: 6,
-    visible: true
+    visible: true,
+    role: 'Display Strategy & Shopper Experience Design',
+    channel: 'Department Store — Paris Alto Las Condes',
+    impact: 'Side-by-side interactive comparison display enabling instant switching across soundbar models at point of sale'
   },
   {
     id: 'project-22',
