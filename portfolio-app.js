@@ -22,8 +22,95 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 import { DEFAULT_SITE_CONFIG, DEFAULT_PROJECTS } from './default-data.js';
+import { SITE_TRANSLATIONS, PROJECT_TRANSLATIONS } from './i18n.js';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'chk.003@gmail.com';
+const DEFAULT_PROJECTS_BY_ID = new Map(DEFAULT_PROJECTS.map((p) => [p.id, p]));
+const FIXED_SOCIAL_URLS = [
+  'https://youtube.com/@invisiblepixelstudio',
+  'https://www.etsy.com/es/shop/InvisiblePixelStudio',
+  'https://www.instagram.com/invisiblepixelstudio?evlk=b3B3aWRxMTFueXRq',
+  'https://x.com/InviPixelSt',
+  'https://www.tiktok.com/@ivisiblepixelstudio'
+];
+
+function getActiveLang() {
+  return document.documentElement.lang === 'es' ? 'es' : 'en';
+}
+
+function getLocalizedSiteConfig(cfg, lang) {
+  const dict = SITE_TRANSLATIONS[lang] || SITE_TRANSLATIONS.en;
+  const firstPara = Array.isArray(cfg.aboutParagraphs) && cfg.aboutParagraphs[0]
+    ? String(cfg.aboutParagraphs[0]).toLowerCase()
+    : '';
+  const isDefaultAbout =
+    !firstPara ||
+    (firstPara.includes('welcome to my portfolio') && firstPara.includes('javier alejandro')) ||
+    (firstPara.includes('bienvenido a mi portafolio') && firstPara.includes('javier alejandro')) ||
+    cfg.aboutParagraphs[0] === DEFAULT_SITE_CONFIG.aboutParagraphs[0];
+  const isDefaultSubtitle =
+    !cfg.subtitle ||
+    cfg.subtitle.trim().toLowerCase() === 'art direction & display strategy' ||
+    cfg.subtitle.trim().toLowerCase().startsWith('dirección de arte');
+  const isDefaultHighlight =
+    !cfg.brandHighlight ||
+    cfg.brandHighlight.trim().toUpperCase() === 'PORTFOLIO' ||
+    cfg.brandHighlight.trim().toUpperCase() === 'PORTAFOLIO';
+  const isDefaultHeading =
+    !cfg.aboutHeading ||
+    cfg.aboutHeading.trim().toLowerCase() === 'hello!' ||
+    cfg.aboutHeading.trim().toLowerCase() === '¡hola!';
+  const isDefaultCopyright =
+    !cfg.copyrightText ||
+    cfg.copyrightText.toLowerCase().includes('all copyrights are reserved') ||
+    cfg.copyrightText.toLowerCase().includes('all rights reserved to javier') ||
+    cfg.copyrightText.toLowerCase().includes('todos los derechos reservados');
+
+  return {
+    ...cfg,
+    brandHighlight: isDefaultHighlight ? dict.brandHighlight : cfg.brandHighlight,
+    subtitle: isDefaultSubtitle ? dict.subtitle : cfg.subtitle,
+    aboutHeading: isDefaultHeading ? dict.aboutHeading : cfg.aboutHeading,
+    aboutParagraphs: isDefaultAbout ? dict.aboutParagraphs : cfg.aboutParagraphs,
+    copyrightText: isDefaultCopyright ? dict.copyrightText : cfg.copyrightText
+  };
+}
+
+function getLocalizedProject(proj, lang) {
+  const tr = PROJECT_TRANSLATIONS[proj.id];
+  if (!tr) return proj;
+
+  const baseDefault = DEFAULT_PROJECTS_BY_ID.get(proj.id);
+  if (lang === 'es' && tr.es) {
+    return {
+      ...proj,
+      cardTitle: tr.es.cardTitle || proj.cardTitle,
+      modalTitle: tr.es.modalTitle || proj.modalTitle,
+      caption: tr.es.caption || proj.caption,
+      description: tr.es.description || proj.description,
+      locationYear: tr.es.locationYear || proj.locationYear
+    };
+  }
+
+  if (lang === 'en' && tr.en) {
+    const pickProofread = (field) => {
+      if (!baseDefault || proj[field] === baseDefault[field]) {
+        return tr.en[field] || proj[field];
+      }
+      return proj[field];
+    };
+    return {
+      ...proj,
+      cardTitle: pickProofread('cardTitle'),
+      modalTitle: pickProofread('modalTitle'),
+      caption: pickProofread('caption'),
+      description: pickProofread('description'),
+      locationYear: pickProofread('locationYear')
+    };
+  }
+
+  return proj;
+}
 
 // Verbatim Blueprint Validation Constants (synced with firebase-blueprint.json & firestore.rules)
 const LIMITS = {
@@ -37,6 +124,7 @@ const LIMITS = {
   whatsappPhone: 30,
   whatsappMessage: 200,
   socialUrl: 300,
+  cvUrl: 500,
   copyrightText: 150,
   copyrightHighlight: 60,
   cardTitle: 120,
@@ -54,6 +142,7 @@ const PATTERNS = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   phone: /^[0-9+\-\s]+$/,
   httpsUrl: /^https:\/\/.*$/,
+  cvUrl: /^(|https:\/\/[^\s]+|[a-zA-Z0-9_\-.]+\.pdf)$/,
   imageRef: /^(https:\/\/[^\s]+|media:[a-zA-Z0-9_\-]{1,128}|[a-zA-Z0-9_\-.]+\.(jpg|jpeg|png|webp|svg|gif|JPG|JPEG|PNG|WEBP))$/,
   mediaDataUrl: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
 };
@@ -80,6 +169,7 @@ const state = {
   hasCloudProjects: false,
   siteConfig: { ...DEFAULT_SITE_CONFIG },
   projects: DEFAULT_PROJECTS.map((p) => ({ ...p, images: [...p.images] })),
+  activeCategory: 'all',
   adminOpen: false,
   activeTab: 'projects',
   editingProjectId: null, // null = list view, '__new__' = new project, string = project id
@@ -206,7 +296,18 @@ function appendMultilineText(container, text) {
 }
 
 function renderSiteConfig() {
-  const cfg = state.siteConfig;
+  const lang = getActiveLang();
+  const dict = SITE_TRANSLATIONS[lang] || SITE_TRANSLATIONS.en;
+  const cfg = getLocalizedSiteConfig(state.siteConfig, lang);
+
+  const skipLinkEl = document.getElementById('skipLink');
+  if (skipLinkEl) skipLinkEl.textContent = dict.skipLink;
+
+  const openNavBtn = document.getElementById('openNavBtn');
+  if (openNavBtn) openNavBtn.setAttribute('aria-label', dict.openMenuLabel);
+
+  const closeNavBtn = document.getElementById('closeNavBtn');
+  if (closeNavBtn) closeNavBtn.setAttribute('aria-label', dict.closeMenuLabel);
 
   const brandLinkEl = document.getElementById('siteBrandLink');
   if (brandLinkEl) {
@@ -250,26 +351,28 @@ function renderSiteConfig() {
     const cleanDigits = String(cfg.whatsappPhone || '').replace(/[^0-9]/g, '');
     const msg = encodeURIComponent(cfg.whatsappMessage || '');
     whatsappEl.href = `https://api.whatsapp.com/send?phone=${cleanDigits}&text=${msg}`;
+    whatsappEl.setAttribute('aria-label', dict.whatsappLabel);
   }
 
   const linkedinEl = document.getElementById('linkedinLink');
   if (linkedinEl) {
     if (cfg.linkedinUrl) {
       linkedinEl.href = cfg.linkedinUrl;
-      linkedinEl.parentElement.style.display = '';
+      linkedinEl.style.display = '';
     } else {
-      linkedinEl.parentElement.style.display = 'none';
+      linkedinEl.style.display = 'none';
     }
   }
 
-  const behanceEl = document.getElementById('behanceLink');
-  if (behanceEl) {
-    if (cfg.behanceUrl) {
-      behanceEl.href = cfg.behanceUrl;
-      behanceEl.parentElement.style.display = '';
-    } else {
-      behanceEl.parentElement.style.display = 'none';
-    }
+  const cvLinkEl = document.getElementById('cvDownloadLink');
+  const cvLabelEl = document.getElementById('cvDownloadLabel');
+  if (cvLinkEl) {
+    const customCv = String(cfg.cvUrl || '').trim();
+    cvLinkEl.href = customCv || `cv.html?lang=${lang}`;
+    cvLinkEl.setAttribute('aria-label', dict.cvDownloadAria);
+  }
+  if (cvLabelEl) {
+    cvLabelEl.textContent = dict.cvDownloadBtn;
   }
 
   const footerEl = document.getElementById('footerCopyright');
@@ -286,45 +389,273 @@ function renderSiteConfig() {
   }
 }
 
+function updatePortfolioStructuredData(visibleProjects) {
+  const scriptEl = document.getElementById('portfolioJsonLd');
+  if (!scriptEl) return;
+
+  const baseUrl = 'https://chkarte.github.io/2027-Javier-Lopez-Portfolio/';
+  const cfg = state.siteConfig || DEFAULT_SITE_CONFIG;
+  const sameAs = [cfg.linkedinUrl, ...FIXED_SOCIAL_URLS].filter(Boolean);
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Person',
+        '@id': `${baseUrl}#person`,
+        name: 'Javier Alejandro López',
+        alternateName: ['Javier López', 'CHK'],
+        jobTitle: 'Trade Marketing Lead & Senior Retail Art Director (Display Strategy, Sell-Out & Visual Merchandising)',
+        description:
+          'Trade Marketing Leader and Senior Art Director based in Santiago, Chile, specializing in Sell-Out & Sell-In Growth, Display Strategy, Retail Design, Visual Merchandising, Shopper Marketing, POS/POP Execution, and Brand Experiences for global brands including Sony.',
+        url: baseUrl,
+        image: `${baseUrl}sskennedy-color.jpg`,
+        email: cfg.contactEmail ? `mailto:${cfg.contactEmail}` : 'mailto:chk.003@gmail.com',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Santiago',
+          addressRegion: 'Región Metropolitana',
+          addressCountry: 'CL'
+        },
+        sameAs,
+        knowsLanguage: ['es', 'en'],
+        knowsAbout: [
+          'Trade Marketing',
+          'Jefatura de Trade Marketing',
+          'Trade Marketing Management',
+          'Sell-Out',
+          'Sell-In',
+          'Shopper Marketing',
+          'Retail Marketing',
+          'Point of Sale Execution (PDV / POS / POP)',
+          'Display Strategy',
+          'Visual Merchandising',
+          'Share of Shelf',
+          'Category Management',
+          'Go-to-Market (GTM)',
+          'Planogramación',
+          'Retail Design',
+          'Brand Experience',
+          'Art Direction',
+          'Creative Direction',
+          'Graphic Design',
+          'Illustration'
+        ]
+      },
+      {
+        '@type': 'ProfilePage',
+        '@id': `${baseUrl}#profilepage`,
+        url: baseUrl,
+        name: 'Javier López – Art Direction, Display & Retail Design Portfolio',
+        description:
+          'Curated portfolio featuring Retail Store Redesigns, Interactive Product Displays, Visual Merchandising, Branding, Graphic Design, and Illustrations by Javier Alejandro López.',
+        inLanguage: ['en', 'es'],
+        mainEntity: { '@id': `${baseUrl}#person` }
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${baseUrl}#projects`,
+        name: 'Selected Art Direction, Retail Display & Visual Merchandising Projects',
+        numberOfItems: visibleProjects.length,
+        itemListElement: visibleProjects.slice(0, 40).map((proj, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          item: {
+            '@type': 'CreativeWork',
+            name: proj.modalTitle,
+            description: proj.description,
+            keywords: proj.caption,
+            url: `${baseUrl}#modal-${proj.id}`,
+            creator: { '@id': `${baseUrl}#person` }
+          }
+        }))
+      }
+    ]
+  };
+
+  scriptEl.textContent = JSON.stringify(structuredData);
+}
+
+function getProjectCategories(proj) {
+  const hay = `${proj.caption || ''} ${proj.modalTitle || ''}`.toLowerCase();
+  const cats = new Set();
+
+  if (
+    hay.includes('display') ||
+    hay.includes('visual merchandising') ||
+    hay.includes('retail') ||
+    hay.includes('project direction') ||
+    hay.includes('dirección de proyecto') ||
+    hay.includes('sony store') ||
+    hay.includes('exhibi')
+  ) {
+    cats.add('retail');
+  }
+
+  if (
+    hay.includes('illustration') ||
+    hay.includes('ilustración') ||
+    hay.includes('character') ||
+    hay.includes('experimental') ||
+    hay.includes('personal') ||
+    hay.includes('art') && hay.includes('illustr')
+  ) {
+    cats.add('illustration');
+  }
+
+  if (
+    hay.includes('graphic') ||
+    hay.includes('gráfico') ||
+    hay.includes('branding') ||
+    hay.includes('editorial') ||
+    hay.includes('web') ||
+    hay.includes('social') ||
+    hay.includes('redes') ||
+    hay.includes('packaging') ||
+    hay.includes('campañ') ||
+    hay.includes('campaign') ||
+    cats.size === 0
+  ) {
+    cats.add('branding');
+  }
+
+  return cats;
+}
+
+function renderCategoryFilters(allSortedProjects, dict) {
+  const filtersEl = document.getElementById('portfolioFilters');
+  if (!filtersEl) return;
+
+  filtersEl.setAttribute('aria-label', dict.filterAriaLabel);
+  filtersEl.textContent = '';
+
+  const categories = ['all', 'retail', 'branding', 'illustration'];
+  const counts = { all: allSortedProjects.length, retail: 0, branding: 0, illustration: 0 };
+
+  allSortedProjects.forEach((p) => {
+    const cats = getProjectCategories(p);
+    if (cats.has('retail')) counts.retail += 1;
+    if (cats.has('branding')) counts.branding += 1;
+    if (cats.has('illustration')) counts.illustration += 1;
+  });
+
+  categories.forEach((catKey) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `filter-tab${state.activeCategory === catKey ? ' is-active' : ''}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', state.activeCategory === catKey ? 'true' : 'false');
+
+    const fullSpan = document.createElement('span');
+    fullSpan.className = 'filter-label-full';
+    fullSpan.textContent = dict.filters[catKey] || catKey;
+    btn.appendChild(fullSpan);
+
+    const shortSpan = document.createElement('span');
+    shortSpan.className = 'filter-label-short';
+    shortSpan.setAttribute('aria-hidden', 'true');
+    shortSpan.textContent = (dict.filtersShort && dict.filtersShort[catKey]) || dict.filters[catKey] || catKey;
+    btn.appendChild(shortSpan);
+
+    const countSpan = document.createElement('span');
+    countSpan.className = 'filter-tab-count';
+    countSpan.textContent = `${counts[catKey]}`;
+    btn.appendChild(countSpan);
+
+    btn.addEventListener('click', () => {
+      const nextCat = state.activeCategory === catKey && catKey !== 'all' ? 'all' : catKey;
+      if (state.activeCategory === nextCat) return;
+      state.activeCategory = nextCat;
+      renderPortfolioProjects();
+      const stage = document.getElementById('portfolioScrollStage');
+      if (stage) {
+        stage.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (typeof window.announceStatus === 'function') {
+        window.announceStatus(`${dict.filters[nextCat]}: ${counts[nextCat]}`);
+      }
+    });
+
+    filtersEl.appendChild(btn);
+  });
+
+  if (typeof window.syncFixedLayoutMetrics === 'function') {
+    window.syncFixedLayoutMetrics();
+    requestAnimationFrame(window.syncFixedLayoutMetrics);
+  }
+}
+
 function renderPortfolioProjects() {
   const grid = document.getElementById('portfolioGrid');
   if (!grid) return;
+
+  const modalsContainer = document.getElementById('portfolioModals') || grid;
+  const lang = getActiveLang();
+  const dict = SITE_TRANSLATIONS[lang] || SITE_TRANSLATIONS.en;
 
   const sorted = [...state.projects]
     .filter((p) => state.isAdmin || p.visible !== false)
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
+  renderCategoryFilters(sorted, dict);
+
   grid.textContent = '';
-  const fragment = document.createDocumentFragment();
+  if (modalsContainer !== grid) {
+    modalsContainer.textContent = '';
+  }
 
-  sorted.forEach((proj) => {
-    const modalId = `modal-${proj.id}`;
+  const cardsFragment = document.createDocumentFragment();
+  const modalsFragment = document.createDocumentFragment();
+  const localizedPublicProjects = [];
+  let visibleCardCount = 0;
 
-    // 1. Project Square Card
-    const card = document.createElement('a');
-    card.href = `#${modalId}`;
-    card.className = proj.visible === false ? 'item is-hidden-draft' : 'item';
-    card.dataset.projectId = proj.id;
-    applyResolvedBackground(card, proj.coverImage);
-
-    appendMultilineText(card, proj.cardTitle);
-
-    if (proj.visible === false && state.isAdmin) {
-      const badge = document.createElement('span');
-      badge.className = 'item-draft-badge';
-      badge.textContent = 'Oculto';
-      card.appendChild(badge);
+  sorted.forEach((rawProj) => {
+    const proj = getLocalizedProject(rawProj, lang);
+    if (proj.visible !== false) {
+      localizedPublicProjects.push(proj);
     }
 
-    const caption = document.createElement('p');
-    caption.className = 'caption';
-    caption.textContent = proj.caption;
-    card.appendChild(caption);
+    const modalId = `modal-${proj.id}`;
+    const titleId = `${modalId}-title`;
+    const metaSuffix = proj.locationYear ? ` (${proj.locationYear})` : '';
+    const matchesCategory =
+      state.activeCategory === 'all' || getProjectCategories(rawProj).has(state.activeCategory);
 
-    // 2. Project Detail Modal
+    // 1. Project Square Card (only append to grid if matches active category filter)
+    if (matchesCategory) {
+      visibleCardCount += 1;
+      const card = document.createElement('a');
+      card.href = `#${modalId}`;
+      card.className = proj.visible === false ? 'item is-hidden-draft' : 'item';
+      card.dataset.projectId = proj.id;
+      card.setAttribute('role', 'listitem');
+      card.setAttribute('aria-label', `${dict.viewProjectPrefix}: ${proj.modalTitle} — ${proj.caption}${metaSuffix}`);
+      applyResolvedBackground(card, proj.coverImage);
+
+      appendMultilineText(card, proj.cardTitle);
+
+      if (proj.visible === false && state.isAdmin) {
+        const badge = document.createElement('span');
+        badge.className = 'item-draft-badge';
+        badge.textContent = dict.draftBadge;
+        card.appendChild(badge);
+      }
+
+      const caption = document.createElement('p');
+      caption.className = 'caption';
+      caption.textContent = proj.caption;
+      card.appendChild(caption);
+
+      cardsFragment.appendChild(card);
+    }
+
+    // 2. Project Detail Modal (Always rendered outside <main> so shared direct links work in any filter)
     const modal = document.createElement('div');
     modal.id = modalId;
     modal.className = 'modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', titleId);
 
     const content = document.createElement('div');
     content.className = 'modal-contenido';
@@ -334,26 +665,61 @@ function renderPortfolioProjects() {
       'swiffy-slider slider-item-ratio-3x4 slider-item-nogap slider-item-nosnap slider-nav-dark slider-nav-visible slider-nav-page slider-indicators-square slider-indicators-dark slider-indicators-outside slider-indicators-highlight slider-indicators-sm';
     slider.style.setProperty('--swiffy-slider-nav-light', 'b');
 
-    const closeLink = document.createElement('a');
-    closeLink.href = '#';
-    closeLink.setAttribute('aria-label', 'Cerrar proyecto');
-    closeLink.textContent = '\u00d7';
+    // Header bar: Title + Share Link + Close X (zero collision!)
+    const headerBar = document.createElement('div');
+    headerBar.className = 'modal-header-bar';
 
     const heading = document.createElement('h2');
+    heading.id = titleId;
     heading.textContent = proj.modalTitle;
+
+    const headerActions = document.createElement('div');
+    headerActions.className = 'modal-header-actions';
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'modal-share-btn';
+    shareBtn.dataset.modalId = modalId;
+    shareBtn.dataset.defaultLabel = dict.copyLink;
+    shareBtn.dataset.copiedLabel = dict.linkCopied;
+    shareBtn.setAttribute('aria-label', dict.copyLinkAria(proj.modalTitle));
+
+    const shareIcon = document.createElement('i');
+    shareIcon.className = 'fa fa-link';
+    shareIcon.setAttribute('aria-hidden', 'true');
+    const shareLabel = document.createElement('span');
+    shareLabel.className = 'modal-share-label';
+    shareLabel.textContent = dict.copyLink;
+    shareBtn.append(shareIcon, shareLabel);
+
+    const closeLink = document.createElement('a');
+    closeLink.href = '#';
+    closeLink.className = 'modal-close-anchor';
+    closeLink.setAttribute('aria-label', `${dict.closeProjectPrefix} ${proj.modalTitle}`);
+    closeLink.textContent = '\u00d7';
+
+    headerActions.append(shareBtn, closeLink);
+    headerBar.append(heading, headerActions);
+
+    // Body grid: vertical stack on Portrait/Desktop, 2-column split on Short Landscape
+    const bodyGrid = document.createElement('div');
+    bodyGrid.className = 'modal-body-grid';
+
+    const galleryStage = document.createElement('div');
+    galleryStage.className = 'modal-gallery-stage';
 
     const ul = document.createElement('ul');
     ul.className = 'slider-container';
+    ul.setAttribute('aria-label', dict.galleryLabel(proj.modalTitle));
 
     const gallery = Array.isArray(proj.images) && proj.images.length > 0 ? proj.images : [proj.coverImage];
     gallery.forEach((imgRef, idx) => {
       const li = document.createElement('li');
       const img = document.createElement('img');
-      img.alt = `${proj.modalTitle} - ${idx + 1}`;
+      img.alt = dict.imageAlt(proj.modalTitle, proj.caption, proj.locationYear, idx + 1, gallery.length);
+      img.title = dict.zoomHint;
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.style.maxWidth = '100%';
-      img.style.height = 'auto';
       applyResolvedImg(img, imgRef);
       li.appendChild(img);
       ul.appendChild(li);
@@ -362,12 +728,28 @@ function renderPortfolioProjects() {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'slider-nav';
-    prevBtn.setAttribute('aria-label', 'Imagen anterior');
+    prevBtn.setAttribute('aria-label', `${dict.prevImagePrefix} ${proj.modalTitle}`);
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'slider-nav slider-nav-next';
-    nextBtn.setAttribute('aria-label', 'Imagen siguiente');
+    nextBtn.setAttribute('aria-label', `${dict.nextImagePrefix} ${proj.modalTitle}`);
+
+    const indicators = document.createElement('div');
+    indicators.className = 'slider-indicators';
+    const dotCount = Math.min(Math.max(gallery.length, 1), 12);
+    for (let i = 0; i < dotCount; i += 1) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      if (i === 0) dot.className = 'active';
+      dot.setAttribute('aria-label', dict.slideLabel(i + 1, proj.modalTitle));
+      indicators.appendChild(dot);
+    }
+
+    galleryStage.append(ul, prevBtn, nextBtn, indicators);
+
+    const infoPanel = document.createElement('div');
+    infoPanel.className = 'modal-info-panel';
 
     const descP = document.createElement('p');
     appendMultilineText(descP, proj.description);
@@ -379,36 +761,39 @@ function renderPortfolioProjects() {
       descP.appendChild(locStrong);
     }
 
-    const indicators = document.createElement('div');
-    indicators.className = 'slider-indicators';
-    const dotCount = Math.min(Math.max(gallery.length, 1), 12);
-    for (let i = 0; i < dotCount; i += 1) {
-      const dot = document.createElement('button');
-      if (i === 0) dot.className = 'active';
-      dot.setAttribute('aria-label', `Diapositiva ${i + 1}`);
-      indicators.appendChild(dot);
-    }
+    const zoomHint = document.createElement('div');
+    zoomHint.className = 'modal-zoom-hint';
+    const zoomIcon = document.createElement('i');
+    zoomIcon.className = 'fa fa-search-plus';
+    zoomIcon.setAttribute('aria-hidden', 'true');
+    zoomHint.append(zoomIcon, document.createTextNode(dict.zoomHint));
 
-    slider.appendChild(closeLink);
-    slider.appendChild(heading);
-    slider.appendChild(ul);
-    slider.appendChild(prevBtn);
-    slider.appendChild(nextBtn);
-    slider.appendChild(descP);
-    slider.appendChild(indicators);
+    infoPanel.append(descP, zoomHint);
+    bodyGrid.append(galleryStage, infoPanel);
 
+    slider.append(headerBar, bodyGrid);
     content.appendChild(slider);
     modal.appendChild(content);
 
-    fragment.appendChild(card);
-    fragment.appendChild(modal);
+    modalsFragment.appendChild(modal);
   });
 
-  grid.appendChild(fragment);
+  if (visibleCardCount === 0) {
+    const emptyMsg = document.createElement('p');
+    emptyMsg.className = 'portfolio-empty-state';
+    emptyMsg.textContent = dict.emptyCategory;
+    cardsFragment.appendChild(emptyMsg);
+  }
+
+  grid.appendChild(cardsFragment);
+  modalsContainer.appendChild(modalsFragment);
+
+  // Sync structured data for search engines with live published projects
+  updatePortfolioStructuredData(localizedPublicProjects);
 
   // Re-initialize Swiffy Slider on freshly created modal sliders
   if (window.swiffyslider && typeof window.swiffyslider.init === 'function') {
-    window.swiffyslider.init(grid);
+    window.swiffyslider.init(modalsContainer);
   }
 }
 
@@ -579,6 +964,7 @@ function buildValidatedSitePayload(formData, isCreate) {
   const whatsappMessage = String(formData.whatsappMessage || '').trim().slice(0, LIMITS.whatsappMessage);
   const linkedinUrl = String(formData.linkedinUrl || '').trim().slice(0, LIMITS.socialUrl);
   const behanceUrl = String(formData.behanceUrl || '').trim().slice(0, LIMITS.socialUrl);
+  const cvUrl = String(formData.cvUrl || '').trim().slice(0, LIMITS.cvUrl);
   const copyrightText = String(formData.copyrightText || '').trim().slice(0, LIMITS.copyrightText);
   const copyrightHighlight = String(formData.copyrightHighlight || '').trim().slice(0, LIMITS.copyrightHighlight);
 
@@ -593,7 +979,10 @@ function buildValidatedSitePayload(formData, isCreate) {
     throw new Error('La URL de LinkedIn debe comenzar con https://');
   }
   if (behanceUrl && !PATTERNS.httpsUrl.test(behanceUrl)) {
-    throw new Error('La URL de Behance debe comenzar con https://');
+    throw new Error('La URL secundaria debe comenzar con https://');
+  }
+  if (cvUrl && !PATTERNS.cvUrl.test(cvUrl)) {
+    throw new Error('El enlace del CV debe comenzar con https:// o ser un archivo .pdf (ej. cv-javier-lopez.pdf).');
   }
   if (!copyrightText) throw new Error('El texto de copyright es obligatorio.');
 
@@ -608,6 +997,7 @@ function buildValidatedSitePayload(formData, isCreate) {
     whatsappMessage,
     linkedinUrl,
     behanceUrl,
+    cvUrl,
     copyrightText,
     copyrightHighlight,
     updatedBy: auth.currentUser.uid,
@@ -1332,19 +1722,36 @@ function renderProjectEditor(container) {
   );
   form.appendChild(gridMeta);
 
-  // Cover Image Section
+  // Cover Image Section with Live 1:1 Card Preview & Visual Gallery Selector
   const coverField = document.createElement('div');
   coverField.className = 'admin-field';
   const coverLabel = document.createElement('label');
-  coverLabel.textContent = 'Imagen de portada (cuadrada 1:1)';
+  coverLabel.textContent = 'Imagen de portada de la tarjeta (1:1)';
 
   const coverBox = document.createElement('div');
   coverBox.className = 'admin-cover-box';
 
-  const coverPreview = document.createElement('img');
-  coverPreview.className = 'admin-cover-preview';
-  coverPreview.alt = 'Vista previa de portada';
-  applyResolvedImg(coverPreview, draft.coverImage);
+  const liveCard = document.createElement('div');
+  liveCard.className = 'admin-card-live-preview';
+  applyResolvedBackground(liveCard, draft.coverImage);
+
+  const liveTitle = document.createElement('div');
+  liveTitle.className = 'admin-card-live-title';
+  appendMultilineText(liveTitle, draft.cardTitle || 'TÍTULO TARJETA');
+
+  const liveCaption = document.createElement('div');
+  liveCaption.className = 'admin-card-live-caption';
+  liveCaption.textContent = draft.caption || 'Disciplinas';
+
+  liveCard.append(liveTitle, liveCaption);
+
+  cardTitleInput.addEventListener('input', () => {
+    liveTitle.textContent = '';
+    appendMultilineText(liveTitle, cardTitleInput.value || 'TÍTULO TARJETA');
+  });
+  captionInput.addEventListener('input', () => {
+    liveCaption.textContent = captionInput.value || 'Disciplinas';
+  });
 
   const coverControls = document.createElement('div');
   coverControls.className = 'admin-cover-controls';
@@ -1354,7 +1761,7 @@ function renderProjectEditor(container) {
 
   const coverFileLabel = document.createElement('label');
   coverFileLabel.className = 'admin-file-label';
-  coverFileLabel.textContent = 'Subir foto de portada';
+  coverFileLabel.textContent = 'Subir nueva foto de portada';
   const coverFileInput = document.createElement('input');
   coverFileInput.type = 'file';
   coverFileInput.accept = 'image/jpeg,image/png,image/webp';
@@ -1387,11 +1794,74 @@ function renderProjectEditor(container) {
   coverUrlInput.value = draft.coverImage;
   coverUrlInput.addEventListener('change', () => {
     draft.coverImage = coverUrlInput.value.trim();
-    applyResolvedImg(coverPreview, draft.coverImage);
+    applyResolvedBackground(liveCard, draft.coverImage);
   });
 
-  coverControls.append(coverUploadRow, coverUrlInput);
-  coverBox.append(coverPreview, coverControls);
+  const coverHint = document.createElement('span');
+  coverHint.className = 'admin-hint';
+  coverHint.textContent = 'Haz clic en cualquier foto del proyecto abajo para usarla como portada de la tarjeta, o sube una nueva.';
+
+  coverControls.append(coverUploadRow, coverUrlInput, coverHint);
+  coverBox.append(liveCard, coverControls);
+
+  // Visual Cover Picker Strip (all project gallery photos + current cover)
+  const coverCandidates = [];
+  const seenRefs = new Set();
+  if (draft.coverImage && !seenRefs.has(draft.coverImage)) {
+    seenRefs.add(draft.coverImage);
+    coverCandidates.push(draft.coverImage);
+  }
+  draft.images.forEach((imgRef) => {
+    if (imgRef && !seenRefs.has(imgRef)) {
+      seenRefs.add(imgRef);
+      coverCandidates.push(imgRef);
+    }
+  });
+
+  if (coverCandidates.length > 0) {
+    const pickerWrap = document.createElement('div');
+    pickerWrap.className = 'admin-cover-picker-wrap';
+
+    const pickerTitle = document.createElement('span');
+    pickerTitle.className = 'admin-cover-picker-label';
+    pickerTitle.textContent = `Seleccionar imagen para la tarjeta (${coverCandidates.length} disponibles en este proyecto):`;
+
+    const pickerStrip = document.createElement('div');
+    pickerStrip.className = 'admin-cover-picker-strip';
+
+    coverCandidates.forEach((ref, idx) => {
+      const isSelected = ref === draft.coverImage;
+      const optionBtn = document.createElement('button');
+      optionBtn.type = 'button';
+      optionBtn.className = `admin-cover-option${isSelected ? ' is-selected' : ''}`;
+      optionBtn.title = isSelected ? 'Imagen actual de la tarjeta' : 'Usar esta imagen en la tarjeta';
+      optionBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+      const thumbImg = document.createElement('img');
+      thumbImg.alt = `Opción de portada ${idx + 1}`;
+      applyResolvedImg(thumbImg, ref);
+      optionBtn.appendChild(thumbImg);
+
+      if (isSelected) {
+        const badge = document.createElement('span');
+        badge.className = 'admin-cover-option-badge';
+        badge.textContent = 'Portada';
+        optionBtn.appendChild(badge);
+      }
+
+      optionBtn.addEventListener('click', () => {
+        draft.coverImage = ref;
+        showToast('Imagen de tarjeta actualizada. Recuerda guardar el proyecto.', 'info');
+        renderAdminPanel();
+      });
+
+      pickerStrip.appendChild(optionBtn);
+    });
+
+    pickerWrap.append(pickerTitle, pickerStrip);
+    coverBox.appendChild(pickerWrap);
+  }
+
   coverField.append(coverLabel, coverBox);
   form.appendChild(coverField);
 
@@ -1475,12 +1945,24 @@ function renderProjectEditor(container) {
   galleryGrid.className = 'admin-gallery-grid';
 
   draft.images.forEach((imgRef, idx) => {
+    const isCurrentCover = imgRef === draft.coverImage;
     const card = document.createElement('div');
-    card.className = 'admin-gallery-card';
+    card.className = `admin-gallery-card${isCurrentCover ? ' is-cover' : ''}`;
 
     const img = document.createElement('img');
     img.alt = `Foto ${idx + 1}`;
     applyResolvedImg(img, imgRef);
+
+    const setCoverBtn = document.createElement('button');
+    setCoverBtn.type = 'button';
+    setCoverBtn.className = `admin-gallery-cover-btn${isCurrentCover ? ' is-active' : ''}`;
+    setCoverBtn.textContent = isCurrentCover ? '★ Portada actual' : 'Usar en tarjeta';
+    setCoverBtn.disabled = isCurrentCover;
+    setCoverBtn.addEventListener('click', () => {
+      draft.coverImage = imgRef;
+      showToast('Foto seleccionada como portada de tarjeta. Recuerda guardar el proyecto.', 'info');
+      renderAdminPanel();
+    });
 
     const actions = document.createElement('div');
     actions.className = 'admin-gallery-actions';
@@ -1517,7 +1999,7 @@ function renderProjectEditor(container) {
     });
 
     actions.append(leftBtn, rightBtn, delBtn);
-    card.append(img, actions);
+    card.append(img, setCoverBtn, actions);
     galleryGrid.appendChild(card);
   });
 
@@ -1656,6 +2138,19 @@ function renderSiteEditor(container) {
   );
   form.appendChild(rowSocial);
 
+  const cvUrlInput = document.createElement('input');
+  cvUrlInput.type = 'text';
+  cvUrlInput.maxLength = LIMITS.cvUrl;
+  cvUrlInput.placeholder = 'Opcional: https://drive.google.com/... o cv-javier-lopez.pdf';
+  cvUrlInput.value = cfg.cvUrl || '';
+  form.appendChild(
+    createField(
+      'Enlace CV en PDF (LinkedIn / Drive / Archivo .pdf)',
+      cvUrlInput,
+      'Déjalo vacío para usar el CV bilingüe imprimible a PDF integrado, o pega aquí el link a tu PDF exportado desde LinkedIn.'
+    )
+  );
+
   const rowFooter = document.createElement('div');
   rowFooter.className = 'admin-grid-2';
 
@@ -1699,6 +2194,7 @@ function renderSiteEditor(container) {
       whatsappMessage: waMsgInput.value,
       linkedinUrl: linkedinInput.value,
       behanceUrl: behanceInput.value,
+      cvUrl: cvUrlInput.value,
       copyrightText: copyTextInput.value,
       copyrightHighlight: copyHighlightInput.value
     });
@@ -1795,10 +2291,15 @@ function bindUiEvents() {
     }
   });
 
+  window.addEventListener('jlp:langchange', () => {
+    renderSiteConfig();
+    renderPortfolioProjects();
+  });
+
   window.addEventListener('load', () => {
-    const grid = document.getElementById('portfolioGrid');
-    if (grid && window.swiffyslider && typeof window.swiffyslider.init === 'function') {
-      window.swiffyslider.init(grid);
+    const modalsContainer = document.getElementById('portfolioModals') || document.getElementById('portfolioGrid');
+    if (modalsContainer && window.swiffyslider && typeof window.swiffyslider.init === 'function') {
+      window.swiffyslider.init(modalsContainer);
     }
   });
 }

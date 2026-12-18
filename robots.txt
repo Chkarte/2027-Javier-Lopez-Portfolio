@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chkarte.github.io/2027-Javier-Lopez-Portfolio/sitemap.xml

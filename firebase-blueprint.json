@@ -76,6 +76,25 @@
           "maxLength": 60,
           "description": "Footer highlighted year and brand mark."
         },
+        "themeMode": {
+          "type": "string",
+          "enum": [
+            "random",
+            "chk-classic",
+            "monolith-studio",
+            "blueprint-cobalt",
+            "gallery-paper",
+            "emerald-brass"
+          ],
+          "maxLength": 32,
+          "description": "Visual theme selection mode ('random' rotates across curated themes on each page load, or locks to a specific theme ID)."
+        },
+        "cvUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://[^\\s]+|[a-zA-Z0-9_\\-\\.]+\\.pdf)$",
+          "description": "Optional HTTPS URL or local PDF filename for Javier's downloadable CV (e.g. LinkedIn PDF export)."
+        },
         "updatedBy": {
           "type": "string",
           "maxLength": 128,

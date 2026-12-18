@@ -78,7 +78,7 @@ service cloud.firestore {
           'brandName', 'brandHighlight', 'subtitle', 'aboutHeading',
           'aboutParagraphs', 'contactEmail', 'whatsappPhone', 'whatsappMessage',
           'linkedinUrl', 'behanceUrl', 'copyrightText', 'copyrightHighlight',
-          'updatedBy', 'createdAt', 'updatedAt'
+          'themeMode', 'cvUrl', 'updatedBy', 'createdAt', 'updatedAt'
         ])
         && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
         && data.brandHighlight is string && data.brandHighlight.size() <= 80
@@ -104,6 +104,24 @@ service cloud.firestore {
         && (data.behanceUrl.size() == 0 || data.behanceUrl.matches('^https://.*$'))
         && data.copyrightText is string && data.copyrightText.size() >= 1 && data.copyrightText.size() <= 150
         && data.copyrightHighlight is string && data.copyrightHighlight.size() <= 60
+        && (!('themeMode' in data) || (
+          data.themeMode is string
+          && data.themeMode.size() >= 1
+          && data.themeMode.size() <= 32
+          && data.themeMode in [
+            'random', 'chk-classic', 'monolith-studio',
+            'blueprint-cobalt', 'gallery-paper', 'emerald-brass'
+          ]
+        ))
+        && (!('cvUrl' in data) || (
+          data.cvUrl is string
+          && data.cvUrl.size() <= 500
+          && (
+            data.cvUrl.size() == 0
+            || data.cvUrl.matches('^https://[^\\s]+$')
+            || data.cvUrl.matches('^[a-zA-Z0-9_\\-\\.]+\\.pdf$')
+          )
+        ))
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -184,7 +202,7 @@ service cloud.firestore {
           'brandName', 'brandHighlight', 'subtitle', 'aboutHeading',
           'aboutParagraphs', 'contactEmail', 'whatsappPhone', 'whatsappMessage',
           'linkedinUrl', 'behanceUrl', 'copyrightText', 'copyrightHighlight',
-          'updatedBy', 'updatedAt'
+          'themeMode', 'cvUrl', 'updatedBy', 'updatedAt'
         ]);
       allow delete: if false;
     }

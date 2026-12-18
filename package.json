@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check script.js && node --check default-data.js && node --check portfolio-app.js",
+    "build": "node --check server.js && node --check script.js && node --check default-data.js && node --check i18n.js && node --check portfolio-app.js",
     "clean": "rm -rf dist",
-    "lint": "node --check server.js && node --check script.js && node --check default-data.js && node --check portfolio-app.js && npx eslint firestore.rules"
+    "lint": "node --check server.js && node --check script.js && node --check default-data.js && node --check i18n.js && node --check portfolio-app.js && npx eslint firestore.rules"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
